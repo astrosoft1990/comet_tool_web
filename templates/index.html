@@ -1,0 +1,1249 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>彗星位置计算工具</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            color: white;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        /* 标签页样式 */
+        .tab-container {
+            display: flex;
+            background-color: #f8f9fa;
+            border-bottom: 1px solid #e1e5e9;
+        }
+
+        .tab-button {
+            flex: 1;
+            padding: 15px 20px;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 500;
+            color: #666;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .tab-button:hover {
+            background-color: rgba(42, 82, 152, 0.1);
+            color: #2a5298;
+        }
+
+        .tab-button.active {
+            background-color: white;
+            color: #2a5298;
+            border-bottom: 3px solid #2a5298;
+        }
+
+        .tab-content {
+            display: none;
+            padding: 30px;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .tab-title {
+            color: #2a5298;
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #555;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e1e5e9;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #2a5298;
+        }
+
+        /* 彗星搜索输入框样式 */
+        .comet-search-container {
+            position: relative;
+        }
+
+        .comet-suggestions {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: white;
+            border: 1px solid #e1e5e9;
+            border-top: none;
+            border-radius: 0 0 8px 8px;
+            max-height: 200px;
+            overflow-y: auto;
+            z-index: 1000;
+            display: none;
+        }
+
+        .comet-suggestion {
+            padding: 10px 12px;
+            cursor: pointer;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .comet-suggestion:hover {
+            background-color: #f8f9fa;
+        }
+
+        .comet-suggestion:last-child {
+            border-bottom: none;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .form-row-3 {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 20px;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #2a5298 0%, #1e3c72 100%);
+            color: white;
+            border: none;
+            padding: 14px 30px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            width: 100%;
+            margin-top: 20px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(42, 82, 152, 0.3);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .results {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin-top: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            display: none;
+        }
+
+        .results h3 {
+            color: #2a5298;
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+        }
+
+        .results-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        .results-table th,
+        .results-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #e1e5e9;
+        }
+
+        .results-table th {
+            background-color: #f8f9fa;
+            font-weight: 600;
+            color: #2a5298;
+        }
+
+        .results-table tr:hover {
+            background-color: #f8f9fa;
+        }
+
+        .results-table tbody tr {
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+        }
+
+        .results-table tbody tr:hover {
+            background-color: #e3f2fd;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .results-table tbody tr:active {
+            background-color: #bbdefb;
+        }
+
+        .results-table .last-obs-col {
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        .results-table .no-data {
+            color: #999;
+            font-style: italic;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            color: #2a5298;
+            font-size: 16px;
+            margin-top: 15px;
+        }
+
+        .error {
+            background-color: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            display: none;
+        }
+
+        .success {
+            background-color: #d4edda;
+            color: #155724;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            display: none;
+        }
+
+        .click-hint {
+            background-color: #e8f4fd;
+            color: #0c5460;
+            padding: 10px 15px;
+            border-radius: 6px;
+            margin: 10px 0;
+            font-size: 14px;
+            border-left: 4px solid #2a5298;
+        }
+
+        /* 时间分组颜色样式 */
+        .results-table .time-group-even {
+            background-color: #f8f9fa;
+        }
+
+        .results-table .time-group-odd {
+            background-color: white;
+        }
+
+        .results-table .time-group-even:hover {
+            background-color: #e3f2fd !important;
+        }
+
+        .results-table .time-group-odd:hover {
+            background-color: #e3f2fd !important;
+        }
+
+        /* 云量列样式 */
+        .results-table .cloud-col {
+            font-size: 0.9em;
+            text-align: center;
+        }
+
+        .results-table .cloud-good {
+            color: #28a745;
+            font-weight: 500;
+        }
+
+        .results-table .cloud-fair {
+            color: #ffc107;
+            font-weight: 500;
+        }
+
+        .results-table .cloud-poor {
+            color: #dc3545;
+            font-weight: 500;
+        }
+
+        .results-table .cloud-no-data {
+            color: #999;
+            font-style: italic;
+        }
+
+        /* 过中天时间列样式 */
+        /* .results-table .transit-time-col {
+            font-size: 0.9em;
+            text-align: center;
+            color: #2a5298;
+            font-weight: 500;
+        } */
+
+        .results-table .transit-time-error {
+            color: #999;
+            font-style: italic;
+        }
+
+        @media (max-width: 768px) {
+            .form-row,
+            .form-row-3 {
+                grid-template-columns: 1fr;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+
+            .tab-button {
+                padding: 12px 15px;
+                font-size: 14px;
+            }
+
+            .tab-content {
+                padding: 20px;
+            }
+        }
+
+        /* 城市选择样式 */
+        .city-selector {
+            margin-bottom: 15px;
+        }
+
+        .city-selector select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 2px solid #e1e5e9;
+            border-radius: 8px;
+            font-size: 14px;
+            background-color: white;
+            cursor: pointer;
+            transition: border-color 0.3s ease;
+        }
+
+        .city-selector select:focus {
+            outline: none;
+            border-color: #2a5298;
+        }
+
+        .coordinates-display {
+            background-color: #f8f9fa;
+            padding: 10px;
+            border-radius: 6px;
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        /* 加载动画 */
+        .loading-spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #2a5298;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🌟 彗星位置计算工具</h1>
+        </div>
+
+        <div class="main-content">
+            <!-- 标签页导航 -->
+            <div class="tab-container">
+                <button class="tab-button active" onclick="showTab('tab1')">📍 时间定位</button>
+                <button class="tab-button" onclick="showTab('tab2')">🌅 日落日出时段定位</button>
+                <button class="tab-button" onclick="showTab('tab3')">✨ 最亮彗星</button>
+                <button class="tab-button" onclick="showTab('tab4')">🔍 整夜观测计划</button>
+            </div>
+
+            <!-- 标签页内容 -->
+            <!-- 功能1：根据时间和经纬度获取彗星位置 -->
+            <div id="tab1" class="tab-content active">
+                <h3 class="tab-title">📍 时间定位彗星</h3>
+                <form id="form1">
+                    <div class="form-group">
+                        <label for="comet_name1">彗星名称:</label>
+                        <div class="comet-search-container">
+                            <input type="text" id="comet_name1" name="comet_name" placeholder="输入彗星名称，如: C/2024 G3 (ATLAS)" required autocomplete="off">
+                            <div class="comet-suggestions" id="suggestions1"></div>
+                        </div>
+                    </div>
+                    <div class="city-selector">
+                        <label for="city_selector1">选择城市:</label>
+                        <select id="city_selector1"></select>
+                        <div class="coordinates-display" id="coordinates_display1">请选择城市或手动输入经纬度</div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="lon1">经度:</label>
+                            <input type="number" id="lon1" name="lon" step="any" placeholder="116.391" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="lat1">纬度:</label>
+                            <input type="number" id="lat1" name="lat" step="any" placeholder="39.904" required>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="start_time1">开始时间 (YYYYMMDDHH):</label>
+                            <input type="text" id="start_time1" name="start_time" placeholder="如: 2025012320 (晚8点)" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="time_steps1">时间步数:</label>
+                            <input type="number" id="time_steps1" name="time_steps" value="10" min="1" max="100">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="is_hour1">时间间隔:</label>
+                        <select id="is_hour1" name="is_hour">
+                            <option value="true">每小时</option>
+                            <option value="false">每天</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn">计算彗星位置</button>
+                </form>
+            </div>
+
+            <!-- 功能2：根据日落时间和经纬度获取彗星位置 -->
+            <div id="tab2" class="tab-content">
+                <h3 class="tab-title">🌅 日落日出时段定位</h3>
+                <form id="form2">
+                    <div class="form-group">
+                        <label for="comet_name2">彗星名称:</label>
+                        <div class="comet-search-container">
+                            <input type="text" id="comet_name2" name="comet_name" placeholder="输入彗星名称，如: C/2024 G3 (ATLAS)" required autocomplete="off">
+                            <div class="comet-suggestions" id="suggestions2"></div>
+                        </div>
+                    </div>
+                    <div class="city-selector">
+                        <label for="city_selector2">选择城市:</label>
+                        <select id="city_selector2"></select>
+                        <div class="coordinates-display" id="coordinates_display2">请选择城市或手动输入经纬度</div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="lon2">经度:</label>
+                            <input type="number" id="lon2" name="lon" step="any" placeholder="116.391" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="lat2">纬度:</label>
+                            <input type="number" id="lat2" name="lat" step="any" placeholder="39.904" required>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="start_day2">开始日期 (YYYYMMDD):</label>
+                            <input type="text" id="start_day2" name="start_day" placeholder="如: 20250101" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="end_day2">结束日期 (YYYYMMDD):</label>
+                            <input type="text" id="end_day2" name="end_day" placeholder="如: 20250130" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="is_set2">时间类型:</label>
+                        <select id="is_set2" name="is_set">
+                            <option value="true">日落时间</option>
+                            <option value="false">日出时间</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn">计算彗星位置</button>
+                </form>
+            </div>
+
+            <!-- 功能3：根据位置和时间获取最亮彗星列表 -->
+            <div id="tab3" class="tab-content">
+                <h3 class="tab-title">✨ 最亮彗星查询</h3>
+                <form id="form3">
+                    <div class="city-selector">
+                        <label for="city_selector3">选择城市:</label>
+                        <select id="city_selector3"></select>
+                        <div class="coordinates-display" id="coordinates_display3">请选择城市或手动输入经纬度</div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="lon3">经度:</label>
+                            <input type="number" id="lon3" name="lon" step="any" placeholder="116.391" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="lat3">纬度:</label>
+                            <input type="number" id="lat3" name="lat" step="any" placeholder="39.904" required>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="time3">时间 (YYYYMMDDHH):</label>
+                            <input type="text" id="time3" name="time" placeholder="如: 2025041020 (晚8点)" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="mag_threshold3">亮度阈值 (视星等):</label>
+                            <input type="number" id="mag_threshold3" name="mag_threshold" value="15" step="0.1">
+                        </div>
+                    </div>
+                    <button type="submit" class="btn">查询最亮彗星</button>
+                </form>
+            </div>
+
+            <!-- 功能4：根据位置和时间范围获取最亮彗星列表 -->
+            <div id="tab4" class="tab-content">
+                <h3 class="tab-title">🔍 整夜观测计划</h3>
+                <form id="form4">
+                    <div class="city-selector">
+                        <label for="city_selector4">选择城市:</label>
+                        <select id="city_selector4"></select>
+                        <div class="coordinates-display" id="coordinates_display4">请选择城市或手动输入经纬度</div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="lon4">经度:</label>
+                            <input type="number" id="lon4" name="lon" step="any" placeholder="116.391" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="lat4">纬度:</label>
+                            <input type="number" id="lat4" name="lat" step="any" placeholder="39.904" required>
+                        </div>
+                    </div>
+                    <div class="form-row-3">
+                        <div class="form-group">
+                            <label for="time4">时间 (YYYYMMDDHH):</label>
+                            <input type="text" id="time4" name="time" placeholder="如: 2025042220 (晚8点)" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="mag_threshold4">亮度阈值:</label>
+                            <input type="number" id="mag_threshold4" name="mag_threshold" value="15" step="0.1">
+                        </div>
+                        <div class="form-group">
+                            <label for="alt_threshold4">高度角阈值 (度):</label>
+                            <input type="number" id="alt_threshold4" name="alt_threshold" value="30" step="1">
+                        </div>
+                    </div>
+                    <button type="submit" class="btn">搜索彗星</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- 结果显示区域 -->
+        <div id="results" class="results">
+            <h3>计算结果</h3>
+            <div id="loading" class="loading">
+                <span class="loading-spinner"></span>正在计算中，请稍候...
+            </div>
+            <div id="error" class="error"></div>
+            <div id="success" class="success"></div>
+            <div id="click-hint" class="click-hint" style="display: none;">
+                💡 提示：点击表格中的任意行可以查看该彗星在BAA网站的观测图片
+            </div>
+            <div id="results-content"></div>
+        </div>
+    </div>
+
+    <script>
+        // 中国主要城市经纬度数据（按拼音排序）
+        const chineseCities = {
+            '': { name: '请选择城市', lon: '', lat: '' },
+            'beijing': { name: '通化', lon: 125.97, lat: 41.753 },
+            'beijing': { name: '北京', lon: 116.391, lat: 39.904 },
+            'changchun': { name: '长春', lon: 125.3245, lat: 43.886 },
+            'changsha': { name: '长沙', lon: 112.982, lat: 28.194 },
+            'chengdu': { name: '成都', lon: 104.066, lat: 30.572 },
+            'chongqing': { name: '重庆', lon: 106.504, lat: 29.533 },
+            'dalian': { name: '大连', lon: 121.618, lat: 38.914 },
+            'fuzhou': { name: '福州', lon: 119.306, lat: 26.075 },
+            'guangzhou': { name: '广州', lon: 113.264, lat: 23.129 },
+            'guiyang': { name: '贵阳', lon: 106.713, lat: 26.578 },
+            'haikou': { name: '海口', lon: 110.35, lat: 20.02 },
+            'hangzhou': { name: '杭州', lon: 120.153, lat: 30.287 },
+            'harbin': { name: '哈尔滨', lon: 126.642, lat: 45.756 },
+            'hefei': { name: '合肥', lon: 117.283, lat: 31.861 },
+            'hohhot': { name: '呼和浩特', lon: 111.670, lat: 40.818 },
+            'jinan': { name: '济南', lon: 117.000, lat: 36.675 },
+            'kunming': { name: '昆明', lon: 102.712, lat: 25.040 },
+            'lanzhou': { name: '兰州', lon: 103.823, lat: 36.058 },
+            'lhasa': { name: '拉萨', lon: 91.132, lat: 29.660 },
+            'nanchang': { name: '南昌', lon: 115.892, lat: 28.676 },
+            'nanjing': { name: '南京', lon: 118.796, lat: 32.060 },
+            'nanning': { name: '南宁', lon: 108.320, lat: 22.824 },
+            'qingdao': { name: '青岛', lon: 120.355, lat: 36.083 },
+            'qupaixingdaocheng': { name: '趣拍星稻城', lon: 100.2267, lat: 29.0117 },
+            'qupaixingxibanya': { name: '趣拍星西班牙', lon: -2.6436, lat: 37.7397 },
+            'sanya': { name: '三亚', lon: 109.508, lat: 18.247 },
+            'shanghai': { name: '上海', lon: 121.473, lat: 31.230 },
+            'shenyang': { name: '沈阳', lon: 123.429, lat: 41.796 },
+            'shenzhen': { name: '深圳', lon: 114.057, lat: 22.543 },
+            'shijiazhuang': { name: '石家庄', lon: 114.502, lat: 38.045 },
+            'suzhou': { name: '苏州', lon: 120.619, lat: 31.299 },
+            'taiyuan': { name: '太原', lon: 112.549, lat: 37.857 },
+            'tianjin': { name: '天津', lon: 117.190, lat: 39.125 },
+            'urumqi': { name: '乌鲁木齐', lon: 87.617, lat: 43.792 },
+            'wuhan': { name: '武汉', lon: 114.298, lat: 30.584 },
+            'xiamen': { name: '厦门', lon: 118.110, lat: 24.490 },
+            'xian': { name: '西安', lon: 108.940, lat: 34.341 },
+            'xining': { name: '西宁', lon: 101.778, lat: 36.623 },
+            'yinchuan': { name: '银川', lon: 106.278, lat: 38.466 },
+            'zhengzhou': { name: '郑州', lon: 113.625, lat: 34.746 }
+        };
+
+        // 生成默认时间（当天晚上8点）
+        function getDefaultDateTime() {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            return `${year}${month}${day}20`; // 晚上8点 (20:00)
+        }
+
+        // 生成默认日期（当天）
+        function getDefaultDate() {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            return `${year}${month}${day}`;
+        }
+
+        // 生成默认日期范围（当天到7天后）
+        function getDefaultDateRange() {
+            const now = new Date();
+            const endDate = new Date(now);
+            endDate.setDate(now.getDate() + 7); // 7天后
+            
+            const startYear = now.getFullYear();
+            const startMonth = String(now.getMonth() + 1).padStart(2, '0');
+            const startDay = String(now.getDate()).padStart(2, '0');
+            
+            const endYear = endDate.getFullYear();
+            const endMonth = String(endDate.getMonth() + 1).padStart(2, '0');
+            const endDayStr = String(endDate.getDate()).padStart(2, '0');
+            
+            return {
+                start: `${startYear}${startMonth}${startDay}`,
+                end: `${endYear}${endMonth}${endDayStr}`
+            };
+        }
+
+        // 标签页切换功能
+        function showTab(tabId) {
+            // 隐藏所有标签内容
+            const tabContents = document.querySelectorAll('.tab-content');
+            tabContents.forEach(content => content.classList.remove('active'));
+            
+            // 移除所有标签按钮的激活状态
+            const tabButtons = document.querySelectorAll('.tab-button');
+            tabButtons.forEach(button => button.classList.remove('active'));
+            
+            // 显示选中的标签内容
+            document.getElementById(tabId).classList.add('active');
+            
+            // 激活对应的标签按钮
+            event.target.classList.add('active');
+            
+            // 隐藏结果区域
+            document.getElementById('results').style.display = 'none';
+        }
+
+        // 彗星搜索功能
+        let searchTimeout;
+        
+        function setupCometSearch(inputId, suggestionsId) {
+            const input = document.getElementById(inputId);
+            const suggestions = document.getElementById(suggestionsId);
+            
+            input.addEventListener('input', function() {
+                const searchTerm = this.value.trim();
+                
+                // 清除之前的定时器
+                clearTimeout(searchTimeout);
+                
+                if (searchTerm.length < 2) {
+                    suggestions.style.display = 'none';
+                    return;
+                }
+                
+                // 延迟搜索，避免频繁请求
+                searchTimeout = setTimeout(() => {
+                    searchComets(searchTerm, suggestions, input);
+                }, 300);
+            });
+            
+            // 点击其他地方时隐藏建议
+            document.addEventListener('click', function(e) {
+                if (!input.contains(e.target) && !suggestions.contains(e.target)) {
+                    suggestions.style.display = 'none';
+                }
+            });
+        }
+        
+        async function searchComets(searchTerm, suggestionsElement, inputElement) {
+            try {
+                const response = await fetch(`/api/comet-list?search=${encodeURIComponent(searchTerm)}`);
+                const result = await response.json();
+                
+                if (result.success && result.data.length > 0) {
+                    suggestionsElement.innerHTML = '';
+                    result.data.forEach(cometName => {
+                        const div = document.createElement('div');
+                        div.className = 'comet-suggestion';
+                        div.textContent = cometName;
+                        div.addEventListener('click', function() {
+                            inputElement.value = cometName;
+                            suggestionsElement.style.display = 'none';
+                        });
+                        suggestionsElement.appendChild(div);
+                    });
+                    suggestionsElement.style.display = 'block';
+                } else {
+                    suggestionsElement.style.display = 'none';
+                }
+            } catch (error) {
+                console.error('搜索彗星时出错:', error);
+                suggestionsElement.style.display = 'none';
+            }
+        }
+
+        // 通用的表单提交处理函数
+        function handleFormSubmit(formId, apiEndpoint) {
+            const form = document.getElementById(formId);
+            form.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                
+                const formData = new FormData(form);
+                const data = {};
+                
+                // 转换FormData为普通对象
+                for (let [key, value] of formData.entries()) {
+                    if (key === 'is_hour' || key === 'is_set') {
+                        data[key] = value === 'true';
+                    } else if (['lon', 'lat', 'time_steps', 'mag_threshold', 'alt_threshold'].includes(key)) {
+                        data[key] = parseFloat(value) || value;
+                    } else {
+                        data[key] = value;
+                    }
+                }
+                
+                // 显示加载状态
+                showLoading();
+                hideMessages();
+                
+                try {
+                    const response = await fetch(apiEndpoint, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify(data)
+                    });
+                    
+                    const result = await response.json();
+                    
+                    if (result.success) {
+                        displayResults(result.data);
+                        showSuccess('计算完成！');
+                    } else {
+                        showError(result.error || '计算失败');
+                    }
+                } catch (error) {
+                    showError('网络错误: ' + error.message);
+                } finally {
+                    hideLoading();
+                }
+            });
+        }
+
+        // 按时间分组数据
+        function groupDataByTime(data) {
+            const groups = [];
+            let currentGroup = [];
+            let currentHour = null;
+            
+            data.forEach(item => {
+                const timeStr = item.time;
+                const hour = timeStr.split(' ')[1].split(':')[0]; // 提取小时部分
+                
+                if (currentHour === null || currentHour === hour) {
+                    currentGroup.push(item);
+                    currentHour = hour;
+                } else {
+                    groups.push(currentGroup);
+                    currentGroup = [item];
+                    currentHour = hour;
+                }
+            });
+            
+            if (currentGroup.length > 0) {
+                groups.push(currentGroup);
+            }
+            
+            return groups;
+        }
+
+        // 显示结果
+        function displayResults(data) {
+            const resultsDiv = document.getElementById('results');
+            const resultsContent = document.getElementById('results-content');
+            
+            if (!data || data.length === 0) {
+                resultsContent.innerHTML = '<p>未找到符合条件的数据。</p>';
+                resultsDiv.style.display = 'block';
+                return;
+            }
+            
+            // 创建表格
+            const table = document.createElement('table');
+            table.className = 'results-table';
+            
+            // 创建表头
+            const headers = Object.keys(data[0]);
+            const headerRow = table.insertRow();
+            headers.forEach(header => {
+                const th = document.createElement('th');
+                th.textContent = getHeaderName(header);
+                headerRow.appendChild(th);
+            });
+            
+            // 检查是否需要按时间分组着色（只对整夜观测计划）
+            const hasComets = data.length > 0 && data[0].comet;
+            const isNightlyPlan = hasComets && data.length > 1;
+            
+            if (isNightlyPlan) {
+                // 按时间分组
+                const timeGroups = groupDataByTime(data);
+                let groupIndex = 0;
+                
+                timeGroups.forEach(group => {
+                    const isEvenGroup = groupIndex % 2 === 0;
+                    const groupClass = isEvenGroup ? 'time-group-even' : 'time-group-odd';
+                    
+                    group.forEach(item => {
+                        const row = table.insertRow();
+                        row.className = groupClass;
+                        
+                        headers.forEach(header => {
+                            const cell = row.insertCell();
+                            const value = formatCellValue(header, item[header]);
+                            cell.textContent = value;
+                            
+                            // 为最后观测日期列添加特殊样式
+                            if (header === 'last_obs') {
+                                cell.className = 'last-obs-col';
+                                if (value === '无数据') {
+                                    cell.className += ' no-data';
+                                }
+                            }
+                            
+                            // 为云量列添加特殊样式
+                            if (header.startsWith('cloud_')) {
+                                cell.className = 'cloud-col';
+                                if (value === '无数据') {
+                                    cell.className += ' cloud-no-data';
+                                } else {
+                                    const numValue = parseInt(value);
+                                    if (!isNaN(numValue)) {
+                                        if (numValue <= 30) {
+                                            cell.className += ' cloud-good';
+                                        } else if (numValue <= 70) {
+                                            cell.className += ' cloud-fair';
+                                        } else {
+                                            cell.className += ' cloud-poor';
+                                        }
+                                    }
+                                }
+                            }
+                            
+                            // 为过中天时间列添加特殊样式
+                            if (header === 'transit_time') {
+                                cell.className = 'transit-time-col';
+                                if (value === '无法计算' || value === '计算失败') {
+                                    cell.className += ' transit-time-error';
+                                }
+                            }
+                        });
+                        
+                        // 添加点击事件
+                        addRowClickEvent(row, item);
+                    });
+                    
+                    groupIndex++;
+                });
+            } else {
+                // 普通显示（不分组着色）
+                data.forEach(item => {
+                    const row = table.insertRow();
+                    headers.forEach(header => {
+                        const cell = row.insertCell();
+                        const value = formatCellValue(header, item[header]);
+                        cell.textContent = value;
+                        
+                        // 为最后观测日期列添加特殊样式
+                        if (header === 'last_obs') {
+                            cell.className = 'last-obs-col';
+                            if (value === '无数据') {
+                                cell.className += ' no-data';
+                            }
+                        }
+                        
+                        // 为云量列添加特殊样式
+                        if (header.startsWith('cloud_')) {
+                            cell.className = 'cloud-col';
+                            if (value === '无数据') {
+                                cell.className += ' cloud-no-data';
+                            } else {
+                                const numValue = parseInt(value);
+                                if (!isNaN(numValue)) {
+                                    if (numValue <= 30) {
+                                        cell.className += ' cloud-good';
+                                    } else if (numValue <= 70) {
+                                        cell.className += ' cloud-fair';
+                                    } else {
+                                        cell.className += ' cloud-poor';
+                                    }
+                                }
+                            }
+                        }
+                        
+                        // 为过中天时间列添加特殊样式
+                        if (header === 'transit_time') {
+                            cell.className = 'transit-time-col';
+                            if (value === '无法计算' || value === '计算失败') {
+                                cell.className += ' transit-time-error';
+                            }
+                        }
+                    });
+                    
+                    // 添加点击事件
+                    addRowClickEvent(row, item);
+                });
+            }
+            
+            resultsContent.innerHTML = '';
+            resultsContent.appendChild(table);
+            
+            // 如果结果包含彗星名称列，显示点击提示
+            const clickHint = document.getElementById('click-hint');
+            if (hasComets) {
+                clickHint.style.display = 'block';
+            } else {
+                clickHint.style.display = 'none';
+            }
+            
+            resultsDiv.style.display = 'block';
+        }
+
+        // 为行添加点击事件（提取为独立函数）
+        function addRowClickEvent(row, item) {
+            if (item.comet) {
+                const baaUrl = generateBAAUrl(item.comet);
+                if (baaUrl) {
+                    row.style.cursor = 'pointer';
+                    row.title = `点击查看 ${item.comet} 在BAA网站的观测图片`;
+                    
+                    row.addEventListener('click', function() {
+                        window.open(baaUrl, '_blank');
+                    });
+                    
+                    // 添加视觉提示
+                    row.addEventListener('mouseenter', function() {
+                        this.style.transform = 'scale(1.01)';
+                    });
+                    
+                    row.addEventListener('mouseleave', function() {
+                        this.style.transform = 'scale(1)';
+                    });
+                } else {
+                    // 如果无法生成URL，显示不同的提示
+                    row.title = `${item.comet} - 暂无BAA观测数据链接`;
+                    row.style.cursor = 'default';
+                }
+            }
+        }
+
+        // 获取表头中文名称
+        function getHeaderName(header) {
+            const headerMap = {
+                'time': '时间',
+                'comet': '彗星名称',
+                'alt': '高度角(°)',
+                'az': '方位角(°)',
+                'mag': '视星等',
+                'ra': '赤经',
+                'dec': '赤纬',
+                'last_obs': '最后观测日期',
+                'cloud_ec': 'EC云量(%)',
+                'cloud_gfs': 'GFS云量(%)',
+                'cloud_jma': 'JMA云量(%)',
+                'transit_time': '过中天时间'
+            };
+            return headerMap[header] || header;
+        }
+
+        // 格式化单元格值
+        function formatCellValue(header, value) {
+            if (header === 'alt' || header === 'az') {
+                return parseFloat(value).toFixed(2);
+            } else if (header === 'mag') {
+                return parseFloat(value).toFixed(1);
+            } else if (header.startsWith('cloud_')) {
+                // 云量数据格式化
+                if (value === '无数据' || value === null || value === undefined) {
+                    return '无数据';
+                }
+                const numValue = parseFloat(value);
+                if (isNaN(numValue)) {
+                    return '无数据';
+                }
+                return Math.round(numValue) + '%';
+            }
+            return value;
+        }
+
+        // 生成BAA网站URL
+        function generateBAAUrl(cometName) {
+            const cometId = matchCometNameToId(cometName);
+            if (cometId) {
+                return `https://britastro.org/cometobs/${cometId}/thumbnails.html`;
+            }
+            return null;
+        }
+
+        // 匹配彗星名称到ID（与后端相同的逻辑）
+        function matchCometNameToId(cometName) {
+            try {
+                // 移除空格并转为小写
+                const nameLower = cometName.toLowerCase().replace(/\s/g, '');
+                
+                // 匹配 C/YYYY XN 格式
+                let match = nameLower.match(/c\/(\d{4})\s*([a-z])(\d+)/);
+                if (match) {
+                    return `${match[1]}${match[2]}${match[3]}`;
+                }
+                
+                // 匹配 P/YYYY XN 格式
+                match = nameLower.match(/p\/(\d{4})\s*([a-z])(\d+)/);
+                if (match) {
+                    return `${match[1]}${match[2]}${match[3]}`;
+                }
+                
+                // 匹配编号彗星，如 "1P Halley" -> "1p"
+                match = nameLower.match(/(\d+)p/);
+                if (match) {
+                    return `${match[1]}p`;
+                }
+                
+                // 匹配星际彗星，如 "2I/Borisov" -> "2i"
+                match = nameLower.match(/(\d+)i/);
+                if (match) {
+                    return `${match[1]}i`;
+                }
+                
+                return null;
+                
+            } catch (error) {
+                console.error('匹配彗星名称失败:', cometName, error);
+                return null;
+            }
+        }
+
+        // 显示/隐藏状态函数
+        function showLoading() {
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('results').style.display = 'block';
+        }
+
+        function hideLoading() {
+            document.getElementById('loading').style.display = 'none';
+        }
+
+        function showError(message) {
+            const errorDiv = document.getElementById('error');
+            errorDiv.textContent = message;
+            errorDiv.style.display = 'block';
+            document.getElementById('results').style.display = 'block';
+        }
+
+        function showSuccess(message) {
+            const successDiv = document.getElementById('success');
+            successDiv.textContent = message;
+            successDiv.style.display = 'block';
+        }
+
+        function hideMessages() {
+            document.getElementById('error').style.display = 'none';
+            document.getElementById('success').style.display = 'none';
+            document.getElementById('click-hint').style.display = 'none';
+        }
+
+        // 城市选择功能
+        function setupCitySelector(selectorId, lonInputId, latInputId, displayId) {
+            const selector = document.getElementById(selectorId);
+            const lonInput = document.getElementById(lonInputId);
+            const latInput = document.getElementById(latInputId);
+            const display = document.getElementById(displayId);
+            
+            // 填充城市选项
+            Object.entries(chineseCities).forEach(([key, city]) => {
+                const option = document.createElement('option');
+                option.value = key;
+                option.textContent = city.name;
+                selector.appendChild(option);
+            });
+            
+            // 监听选择变化
+            selector.addEventListener('change', function() {
+                const selectedCity = chineseCities[this.value];
+                if (selectedCity && this.value !== '') {
+                    lonInput.value = selectedCity.lon;
+                    latInput.value = selectedCity.lat;
+                    display.textContent = `经度: ${selectedCity.lon}°, 纬度: ${selectedCity.lat}°`;
+                } else {
+                    lonInput.value = '';
+                    latInput.value = '';
+                    display.textContent = '请选择城市或手动输入经纬度';
+                }
+            });
+        }
+        
+        // 手动输入经纬度时更新显示
+        function setupCoordinateDisplay(lonInputId, latInputId, displayId) {
+            const lonInput = document.getElementById(lonInputId);
+            const latInput = document.getElementById(latInputId);
+            const display = document.getElementById(displayId);
+            
+            function updateDisplay() {
+                const lon = lonInput.value;
+                const lat = latInput.value;
+                if (lon && lat) {
+                    display.textContent = `经度: ${lon}°, 纬度: ${lat}°`;
+                } else {
+                    display.textContent = '请选择城市或手动输入经纬度';
+                }
+            }
+            
+            lonInput.addEventListener('input', updateDisplay);
+            latInput.addEventListener('input', updateDisplay);
+        }
+
+        // 设置默认时间值
+        function setDefaultTimeValues() {
+            const defaultDateTime = getDefaultDateTime();
+            const defaultDate = getDefaultDate();
+            const defaultDateRange = getDefaultDateRange();
+            
+            // 标签页1：时间定位彗星
+            document.getElementById('start_time1').value = defaultDateTime;
+            
+            // 标签页2：日落时段彗星
+            document.getElementById('start_day2').value = defaultDate;
+            document.getElementById('end_day2').value = defaultDateRange.end;
+            
+            // 标签页3：最亮彗星查询
+            document.getElementById('time3').value = defaultDateTime;
+            
+            // 标签页4：时段彗星搜索
+            document.getElementById('time4').value = defaultDate;
+        }
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            // 设置彗星搜索功能
+            setupCometSearch('comet_name1', 'suggestions1');
+            setupCometSearch('comet_name2', 'suggestions2');
+            
+            // 设置城市选择器
+            setupCitySelector('city_selector1', 'lon1', 'lat1', 'coordinates_display1');
+            setupCitySelector('city_selector2', 'lon2', 'lat2', 'coordinates_display2');
+            setupCitySelector('city_selector3', 'lon3', 'lat3', 'coordinates_display3');
+            setupCitySelector('city_selector4', 'lon4', 'lat4', 'coordinates_display4');
+            
+            // 设置经纬度显示
+            setupCoordinateDisplay('lon1', 'lat1', 'coordinates_display1');
+            setupCoordinateDisplay('lon2', 'lat2', 'coordinates_display2');
+            setupCoordinateDisplay('lon3', 'lat3', 'coordinates_display3');
+            setupCoordinateDisplay('lon4', 'lat4', 'coordinates_display4');
+            
+            // 设置默认时间值
+            setDefaultTimeValues();
+            
+            // 设置表单提交事件监听器
+            handleFormSubmit('form1', '/api/comet-location-by-time');
+            handleFormSubmit('form2', '/api/comet-location-by-sunset');
+            handleFormSubmit('form3', '/api/brightest-comets-by-time');
+            handleFormSubmit('form4', '/api/brightest-comets-by-timerange');
+        });
+    </script>
+</body>
+</html>
