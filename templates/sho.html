@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PixInsight SHO 与伪哈勃色后期对照流程</title>
+<style>
+  :root {
+    --bg: #f4f1ea;
+    --paper: #fffcf6;
+    --ink: #1c1917;
+    --muted: #57534e;
+    --line: #e7e0d4;
+    --accent: #0f4c81;
+    --accent-soft: #e8f0f8;
+    --cyan: #0e7490;
+    --must: #0f4c81;
+    --must-bg: #e8f0f8;
+    --opt: #57534e;
+    --opt-bg: #f0ece4;
+    --no: #9f1239;
+    --no-bg: #fde8ee;
+    --warn: #92400e;
+    --warn-bg: #fff4d6;
+    --info: #155e75;
+    --info-bg: #e6f4f7;
+    --suspect: #fde68a;
+    --shadow: 0 1px 2px rgb(28 25 23 / 6%), 0 8px 24px rgb(28 25 23 / 5%);
+    --radius: 12px;
+    --font: "Source Han Sans SC", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", ui-sans-serif, system-ui, sans-serif;
+    --mono: "Sarasa Mono SC", "Noto Sans Mono CJK SC", ui-monospace, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background:
+      radial-gradient(1200px 500px at 10% -10%, #d9e6f4 0%, transparent 55%),
+      radial-gradient(900px 400px at 100% 0%, #f3e6d4 0%, transparent 50%),
+      var(--bg);
+    color: var(--ink);
+    font: 16px/1.65 var(--font);
+  }
+  a { color: var(--cyan); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 28px 22px 80px; }
+  header.hero {
+    background: linear-gradient(160deg, #0b2a4a 0%, #123a5f 55%, #0e4a62 100%);
+    color: #f8fafc;
+    border-radius: 18px;
+    padding: 28px 32px 24px;
+    box-shadow: var(--shadow);
+    margin-bottom: 22px;
+  }
+  header.hero h1 {
+    margin: 0 0 8px;
+    font-size: clamp(1.45rem, 2.4vw, 1.9rem);
+    letter-spacing: 0.02em;
+    font-weight: 700;
+  }
+  header.hero .lead { margin: 0; color: #dbeafe; font-size: 0.98rem; max-width: 52em; }
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 16px;
+  }
+  .toolbar button, .ghost-link {
+    appearance: none;
+    border: 1px solid rgb(255 255 255 / 22%);
+    background: rgb(255 255 255 / 10%);
+    color: #f8fafc;
+    border-radius: 999px;
+    padding: 6px 14px;
+    font: inherit;
+    font-size: 0.88rem;
+    cursor: pointer;
+  }
+  .toolbar button:hover, .ghost-link:hover { background: rgb(255 255 255 / 18%); text-decoration: none; }
+  .callout {
+    border-radius: var(--radius);
+    padding: 14px 18px;
+    margin: 18px 0;
+    border: 1px solid var(--line);
+  }
+  .callout.warning { background: var(--warn-bg); color: var(--warn); border-color: #f3d39a; }
+  .callout.info { background: var(--info-bg); color: var(--info); border-color: #b6e0e8; }
+  .callout strong { display: block; margin-bottom: 4px; color: inherit; }
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 12px;
+    margin: 18px 0 8px;
+  }
+  .card {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    box-shadow: var(--shadow);
+    text-decoration: none;
+    color: inherit;
+    display: block;
+  }
+  .card:hover { border-color: #c4b8a4; text-decoration: none; }
+  .card .n {
+    display: inline-flex; width: 22px; height: 22px; align-items: center; justify-content: center;
+    border-radius: 999px; background: var(--accent); color: #fff; font-size: 0.75rem; margin-right: 6px;
+  }
+  .card h2 { margin: 0 0 6px; font-size: 1.02rem; }
+  .card p { margin: 0; color: var(--muted); font-size: 0.88rem; }
+  .hint { color: var(--muted); font-size: 0.92rem; margin: 10px 0 18px; }
+  .tabs, .subtabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 8px 0 18px;
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    padding: 10px 0 8px;
+    background: linear-gradient(var(--bg) 70%, transparent);
+  }
+  .subtabs { position: sticky; top: 52px; }
+  .tab {
+    appearance: none;
+    border: 1px solid var(--line);
+    background: var(--paper);
+    color: var(--ink);
+    border-radius: 999px;
+    padding: 8px 16px;
+    font: inherit;
+    font-size: 0.95rem;
+    cursor: pointer;
+    box-shadow: 0 1px 1px rgb(28 25 23 / 4%);
+  }
+  .tab[aria-selected="true"] {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+  section.block {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 22px 24px 26px;
+    margin: 0 0 18px;
+    box-shadow: var(--shadow);
+  }
+  section.block h2 {
+    margin: 0 0 4px;
+    font-size: 1.25rem;
+  }
+  .caption { color: var(--muted); font-size: 0.9rem; margin: 0 0 16px; }
+  .props {
+    display: grid;
+    grid-template-columns: 7.5em 1fr;
+    gap: 8px 16px;
+    margin: 12px 0 16px;
+    font-size: 0.95rem;
+  }
+  .props dt { color: var(--muted); font-weight: 600; }
+  .props dd { margin: 0; }
+  .flow {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 8px 0 4px;
+  }
+  .node {
+    background: #fff;
+    border: 1px solid #ddd4c6;
+    border-radius: 10px;
+    padding: 8px 16px;
+    text-align: center;
+    min-width: 240px;
+    max-width: 420px;
+    box-shadow: 0 1px 2px rgb(28 25 23 / 5%);
+    font-size: 0.95rem;
+  }
+  .node small { display: block; color: var(--muted); font-size: 0.8rem; margin-top: 2px; }
+  .node.start, .node.end {
+    background: var(--accent-soft);
+    border-color: #9bb8d4;
+    font-weight: 650;
+  }
+  .node.decision {
+    background: #faf7f0;
+    border-style: dashed;
+    font-style: italic;
+  }
+  .edge {
+    width: 2px;
+    height: 16px;
+    background: #b8b0a4;
+    position: relative;
+  }
+  .edge::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: -1px;
+    transform: translateX(-50%);
+    border: 5px solid transparent;
+    border-top-color: #b8b0a4;
+    border-bottom-width: 0;
+  }
+  .elabel {
+    font-size: 0.75rem;
+    color: var(--muted);
+    background: #f3eee4;
+    border-radius: 999px;
+    padding: 1px 8px;
+    margin: 2px 0;
+  }
+  .elabel.dash { border: 1px dashed #c4b8a4; background: #fff; }
+  .split {
+    display: flex;
+    gap: 28px;
+    align-items: flex-start;
+    justify-content: center;
+    flex-wrap: wrap;
+    width: 100%;
+    margin: 4px 0;
+  }
+  .col { display: flex; flex-direction: column; align-items: center; min-width: 200px; }
+  table.steps {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.92rem;
+  }
+  table.steps th, table.steps td {
+    border-bottom: 1px solid var(--line);
+    padding: 10px 8px;
+    vertical-align: top;
+    text-align: left;
+  }
+  table.steps th {
+    font-size: 0.8rem;
+    color: var(--muted);
+    font-weight: 650;
+    letter-spacing: 0.04em;
+    position: sticky;
+    top: 100px;
+    background: var(--paper);
+    z-index: 5;
+  }
+  table.steps tr:hover td { background: #faf7f0; }
+  table.steps td.n { width: 2.2em; color: var(--muted); font-variant-numeric: tabular-nums; }
+  table.steps td.check { width: 1.6em; padding-left: 2px; }
+  table.steps td.tag { width: 4.2em; white-space: nowrap; }
+  table.steps td.why { width: 18%; color: var(--muted); }
+  table.steps td.t { width: 4.6em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  table.steps input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; }
+  table.steps tr.done td:not(.check) { opacity: 0.55; }
+  .badge {
+    display: inline-block;
+    border-radius: 999px;
+    padding: 1px 8px;
+    font-size: 0.75rem;
+    font-weight: 650;
+    letter-spacing: 0.02em;
+  }
+  .badge.must { background: var(--must-bg); color: var(--must); }
+  .badge.opt { background: var(--opt-bg); color: var(--opt); }
+  .badge.no { background: var(--no-bg); color: var(--no); }
+  .suspect {
+    background: var(--suspect);
+    border-radius: 3px;
+    padding: 0 0.25em;
+  }
+  #flags table { font-size: 0.9rem; }
+  #flags td, #flags th { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  footer.note {
+    color: var(--muted);
+    font-size: 0.85rem;
+    margin-top: 8px;
+  }
+  .to-top {
+    position: fixed;
+    right: 18px;
+    bottom: 18px;
+    background: var(--accent);
+    color: #fff;
+    border: 0;
+    border-radius: 999px;
+    padding: 8px 14px;
+    font: inherit;
+    font-size: 0.85rem;
+    cursor: pointer;
+    box-shadow: var(--shadow);
+  }
+  .hidden { display: none !important; }
+  body.show-all .pane { display: block !important; }
+  body.show-all .tabs, body.show-all .subtabs, body.show-all .to-top { display: none !important; }
+  body.show-all table.steps th { position: static; }
+  @media print {
+    body { background: #fff; }
+    header.hero { background: #0b2a4a; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .tabs, .subtabs, .toolbar, .to-top, table.steps td.check { display: none !important; }
+    .pane, body.show-all .pane { display: block !important; break-inside: avoid; }
+    section.block { box-shadow: none; break-inside: avoid; }
+    a { color: inherit; text-decoration: none; }
+    table.steps th { position: static; }
+  }
+  @media (max-width: 720px) {
+    .wrap { padding: 14px 12px 72px; }
+    header.hero, section.block { padding: 16px; }
+    .props { grid-template-columns: 1fr; gap: 2px 0; }
+    table.steps td.why { display: none; }
+    table.steps th:nth-child(5) { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="hero">
+  <h1>PixInsight SHO 与伪哈勃色后期对照流程</h1>
+  <p class="lead">从两支 B 站教学视频的自动字幕整出的可照做流程：氪化金黑白相机 SHO、彩色相机 HO+SO 双窄带，以及 Linea松果 Seestar S30 Pro 伪哈勃色。两套路线不要混用。本页可离线打开；勾选进度会记在本机浏览器里。</p>
+  <div class="toolbar">
+    <button type="button" id="btn-all">展开全部便于打印</button>
+    <button type="button" id="btn-clear">清除勾选</button>
+    <a class="ghost-link" href="https://www.bilibili.com/video/BV1vD2CBcEg8/" target="_blank" rel="noopener">打开视频 1</a>
+    <a class="ghost-link" href="https://www.bilibili.com/video/BV1tfw4zyEDk/" target="_blank" rel="noopener">打开视频 2</a>
+  </div>
+</header>
+
+<div class="callout warning">
+  <strong>关于此页来源</strong>
+  步骤全部来自 B 站自动生成字幕（非内置字幕）。明显误听已按 PixInsight 习惯改正，如 PIKINSIDE→PixInsight、流通道→硫（SII）、反卷机→反卷积、去腥→去星。工具名、参数或公式仍不肯定的，页面标为「字幕疑似」，请点时间码回看画面，不要盲目套用。
+</div>
+
+<div class="cards">
+  <a class="card" href="https://www.bilibili.com/video/BV1vD2CBcEg8/" target="_blank" rel="noopener">
+    <h2><span class="n">1</span>氪化金《PixInsight进阶教程》第5期：SHO哈勃色后期处理</h2>
+    <p>bilibili.com · P1 黑白相机 32:07 · P2 彩色相机 19:34</p>
+  </a>
+  <a class="card" href="https://www.bilibili.com/video/BV1tfw4zyEDk/" target="_blank" rel="noopener">
+    <h2><span class="n">2</span>Linea松果《零基础天文后期教程八》Pixinsight伪哈勃色全流程速通</h2>
+    <p>bilibili.com · 31:21 · Seestar S30 Pro 双窄带 玫瑰星云</p>
+  </a>
+</div>
+<p class="hint">上方分页切换视频。视频 1 再分 P1 黑白相机与 P2 彩色相机，两条线在拆通道之前不一样，得到 SHO 三通道之后才归并。时间码可点击，会跳到对应视频片段。</p>
+
+<div class="tabs" role="tablist" aria-label="选择教程">
+  <button class="tab" type="button" role="tab" id="tab-v1" aria-selected="true" data-pane="v1">视频 1　氪化金 SHO</button>
+  <button class="tab" type="button" role="tab" id="tab-v2" aria-selected="false" data-pane="v2">视频 2　Linea松果 伪哈勃色</button>
+</div>
+<div id="pane-v1" class="pane">
+
+<section class="block" id="v1-intro">
+  <h2>适用材料与 SHO 合成原理</h2>
+  <dl class="props">
+    <dt>主讲</dt><dd>氪化金</dd>
+    <dt>视频</dt><dd><a href="https://www.bilibili.com/video/BV1vD2CBcEg8/" target="_blank" rel="noopener">BV1vD2CBcEg8</a></dd>
+    <dt>P1</dt><dd>黑白相机三张叠加好的 S / H / O 单通道，演示素材是 M16 创生之柱</dd>
+    <dt>P2</dt><dd>彩色相机 2600 + HO、SO 两块 6 nm 双窄带，素材为粉丝提供的玫瑰星云</dd>
+    <dt>配套资源</dt><dd>视频简介里有<a href="https://pan.baidu.com/s/1Mj2FFhV1UiRKukEXD-RfVA?pwd=6666" target="_blank" rel="noopener">百度网盘</a>（提取码 6666），含预置图标与脚本</dd>
+  </dl>
+  <div class="callout info">
+    <strong>通道怎么对</strong>
+    宽带 RGB 是 R/红、G/绿、B/蓝。HOO 把氢阿尔法放进 R，氧三复用进 G 和 B。SHO 是哈勃色：SII（672.4 nm，本来也是红光）放进 R，H-alpha（656.3 nm）放进 G，OIII（500.7 nm）放进 B。S 与 H 在可见光里都显红，所以才拆到红、绿两路，星云会呈现彩虹式过渡。HSO、OSH 也能合，只是 SHO 被验证更好看，也是哈勃团队先采用的排序。H-alpha 通常最亮，一合进绿通道整图会偏绿，后面要花很多功夫调平衡。
+  </div>
+  <p>P2 还说清：彩色相机是在同样 CMOS 上加了拜耳阵列（通常 RGGB）。S、H 走红像素，O 落在绿藏蓝之间，会同时进 G 和 B。所以用 HO、SO 两块双窄带就能拆出 S、H、O 三个单通道；效率比黑白相机低，但拆完之后的后期与 P1 完全一样。</p>
+</section>
+
+<div class="subtabs" role="tablist" aria-label="视频1分集">
+  <button class="tab" type="button" role="tab" id="tab-p1" aria-selected="true" data-sub="p1">P1 黑白相机 SHO</button>
+  <button class="tab" type="button" role="tab" id="tab-p2" aria-selected="false" data-sub="p2">P2 彩色相机 / 双窄带</button>
+</div>
+
+<div id="pane-p1" class="subpane">
+<section class="block" id="p1-flow">
+  <h2>P1 流程图：黑白相机 SHO</h2>
+  <p class="caption">从三张叠加主图到成片。虚线是可选或备选路径。</p>
+  <div class="flow">
+    <div class="node start">叠加好的 S / H / O</div><div class="edge"></div>
+    <div class="node">StarAlignment<small>S、O 对齐到 H</small></div><div class="edge"></div>
+    <div class="node">ChannelCombination<small>R=S　G=H　B=O</small></div><div class="edge"></div>
+    <div class="node">解开 RGB 锁 + STF 预览</div><div class="edge"></div>
+    <div class="node">背景提取 GC<small><span class="suspect">字幕疑似</span> GradientCorrection</small></div><div class="edge"></div>
+    <div class="node decision">要做 SPCC 吗？</div>
+    <div class="elabel">否，改用 BN+CC</div>
+    <div class="edge"></div>
+    <div class="node">Find Background + BN + CC<small>白参考用星云，不用星点</small></div><div class="edge"></div>
+    <div class="node">BlurXTerminator 反卷积</div><div class="edge"></div>
+    <div class="node">NXT 线性降噪<small>彩噪 0.4，明度 0.3</small></div><div class="edge"></div>
+    <div class="node">SXT 线性去星<small>星云与紫色窄带星点分开</small></div><div class="edge"></div>
+    <div class="node">EZ 脚本拉伸星云</div><div class="edge"></div>
+    <div class="node decision">中间是否过亮？</div>
+    <div class="split">
+      <div class="col">
+        <div class="elabel">是</div>
+        <div class="edge"></div>
+        <div class="node">可选 EZ HDR<small>然后删掉两张蒙版</small></div>
+      </div>
+      <div class="col">
+        <div class="elabel">否</div>
+        <div class="edge"></div>
+        <div class="node" style="visibility:hidden;border:0;box-shadow:none;background:transparent">占位</div>
+      </div>
+    </div>
+    <div class="edge"></div>
+    <div class="node">LHE 结构强化<small>本例不拉暗部细节</small></div><div class="edge"></div>
+    <div class="node">L 蒙版 + CT 调色<small>分色蒙版调黄、蓝</small></div><div class="edge"></div>
+    <div class="node">NXT 非线性降噪<small>0.9 与明度 0.6</small></div><div class="edge"></div>
+    <div class="node">HT 压背景红<small>本例不做 USM</small></div><div class="edge"></div>
+    <div class="node decision">有实拍 RGB 星点吗？</div>
+    <div class="split">
+      <div class="col">
+        <div class="elabel">本例没有</div>
+        <div class="edge"></div>
+        <div class="node">NB to RGB Star Combination<small>Ha=G, OIII=B, SII=R</small></div>
+        <div class="edge"></div>
+        <div class="node">HT 拉伸星点 + PixelMath 合并</div>
+      </div>
+      <div class="col">
+        <div class="elabel dash">有则按上期 HOO 替换</div>
+        <div class="edge"></div>
+        <div class="node end">成片</div>
+      </div>
+    </div>
+    <div class="edge"></div>
+    <div class="node end">成片</div>
+  </div>
+</section>
+
+<section class="block" id="p1-steps">
+  <h2>P1 逐步清单</h2>
+  <p class="caption">活跃图像、点击项与参数都按视频口述。时间码对 P1。</p>
+  <table class="steps">
+    <thead><tr><th></th><th>步骤</th><th></th><th>做什么</th><th>为何</th><th>时间</th></tr></thead>
+    <tbody>
+      <tr data-key="v1p1-1"><td class="check"><input type="checkbox"></td><td class="n">1</td><td class="tag"><span class="badge must">必做</span></td><td>把三张叠加好的 S、H、O 单通道拖进 PixInsight。可先用 STF 预览。本视频素材是 M16。</td><td class="why">确认三通道都在</td><td class="t"><a href="https://www.bilibili.com/video/BV1vD2CBcEg8/?p=1&amp;t=17" target="_blank" rel="noopener">00:17</a></td></tr>
+      <tr data-key="v1p1-2"><td class="check"><input type="checkbox"></td><td class="n">2</td><td class="tag"><span class="badge must">必做</span></td><td>StarAlignment（字幕 star aliment）：Reference 可选 H；Add views 加入 S 和 O。点左下角圆圈应用。删掉对齐前的 S、O，保留 H 与对齐后的 S、O，并改掉后缀。</td><td class="why">不同夜拍的通道角度和位置对不齐</td><td class="t"><a href="https://www.bilibili.com/video/BV1vD2CBcEg8/?p=1&amp;t=261" target="_blank" rel="noopener">04:21</a></td></tr>
+      <tr data-key="v1p1-3"><td class="check"><input type="checkbox"></td><td class="n">3</td><td class="tag"><span class="badge must">必做</span></td><td>ChannelCombination（字幕 china combination）：R 选 S，G 选 H，B 选 O。点左下角圆圈合成。关掉 STF 左下角 RGB 锁链，再点一次拉伸。合成图可改名为 SHO，原单通道可关掉。</td><td class="why">按哈勃色顺序进 RGB 色域</td><td class="t"><a href="https://www.bilibili.com/video/BV1vD2CBcEg8/?p=1&amp;t=305" target="_blank" rel="noopener">05:05</a></td></tr>
+      <tr data-key="v1p1-4"><td class="check"><input type="checkbox"></td><td class="n">4</td><td class="tag"><span class="badge must">必做</span></td><td>背景提取：先做强拉伸，看梯度是否古怪。本例左下亮、右下/右上暗。用 GC 跑自动（字幕也作 JC，<span class="suspect">疑似 PixInsight 的 GradientCorrection</span>），核对背景模型后采用结果。</td><td class="why">去掉梯度再往下做</td><td class="t"><a href="https://www.bilibili.com/video/BV1vD2CBcEg8/?p=1&amp;t=391" target="_blank" rel="noopener">06:31</a></td></tr>
+      <tr data-key="v1p1-5"><td class="check"><input type="checkbox"></td><td class="n">5</td><td class="tag"><span class="badge no">不要做</span></td><td>不要对 SHO 做 SPCC。主讲强调：SHO 本身是伪色，SPCC 会把背景拉成中性灰、星点拉白，整图反而一片绿。</td><td class="why">通道分配已经不是真实可见光谱</td><td class="t"><a href="https://www.bilibili.com/video/BV1vD2CBcEg8/?p=1&amp;t=501" target="_blank" rel="noopener">08:21</a></td></tr>
+      <tr data-key="v1p1-6"><td class="check"><input type="checkbox"></td><td class="n">6</td><td class="tag"><span class="badge must">必做</span></td><td>色彩平衡用 BN + CC。先用 Scripts 里脚本包中的 Find Background（字幕「<span class="suspect">CDS/CDRS 做的脚本</span>」，点右下角 Search）自动找黑区预览。打开 BN，Reference 选该 background；长按查背景值，本例大约 0.001 量级，Upper Limit 用 0.002。应用后再点 STF。</td><td class="why">把背景拉平，为 CC 做准备</td><td class="t"><a href="https://www.bilibili.com/video/BV1vD2CBcEg8/?p=1&amp;t=554" target="_blank" rel="noopener">09:14</a></td></tr>
+      <tr data-key="v1p1-7"><td class="check"><input type="checkbox"></td><td class="n">7</td><td class="tag"><span class="badge must">必做</span></td><td>ColorCalibration：背景参考仍用刚才的 background，上限仍约 0.002。白参考不要用星点（用星点会把星拉白、整图发绿），改按 Alt+N 新建预览，框住星云主体（信号强的一块即可）。取消 Structure Detection，应用。再勾上 RGB 锁链并重新 STF。删掉两个预览窗。校完后星点发紫是正常的，不要惊讶。</td><td class="why">平衡的是星云三通道，不是把星点校成白色</td><td class="t"><a href="https://www.bilibili.com/video/BV1vD2CBcEg8/?p=1&amp;t=610" target="_blank" rel="noopener">10:10</a></td></tr>
+      <tr data-key="v1p1-8"><td class="check"><input type="checkbox"></td><td class="n">8</td><td class="tag"><span class="badge must">必做</span></td><td>BlurXTerminator（字幕 B叉T / 必杀技）反卷积，直接应用。本例用来救导星拉线和创生之柱发虚。</td><td class="why">线性阶段把星点和细节收回来</td><td class="t"><a href="https://www.bilibili.com/video/BV1vD2CBcEg8/?p=1&amp;t=730" target="_blank" rel="noopener">12:10</a></td></tr>
+      <tr data-key="v1p1-9"><td class="check"><input type="checkbox"></td><td class="n">9</td><td class="tag"><span class="badge must">必做</span></td><td>NoiseXTerminator 3.x（字幕 N叉T / NHD3）：勾上能分开明度噪声与彩色噪声的按钮。线性阶段彩噪不要太高，用 0.4；明度噪声本例用 0.3（片短、信噪比偏差）。</td><td class="why">线性降噪要留余地，不要一步做死</td><td class="t"><a href="https://www.bilibili.com/video/BV1vD2CBcEg8/?p=1&amp;t=766" target="_blank" rel="noopener">12:46</a></td></tr>
+      <tr data-key="v1p1-10"><td class="check"><input type="checkbox"></td><td class="n">10</td><td class="tag"><span class="badge must">必做</span></td><td>转非线性之前先线性去星。打开 StarXTerminator（字幕 SXD）：先取消右边一个按钮（<span class="suspect">字幕未念名称，请对照画面</span>），再把左下角图标拖到图上。得到星云图和一堆紫色 SHO 窄带星点，两张仍是线性（可关 STF 显示确认）。星点先最小化撤到一边。</td><td class="why">星云、星点要分开拉伸和调色；线性去星的难点是后面要手动控星点拉伸强度</td><td class="t"><a href="https://www.bilibili.com/video/BV1vD2CBcEg8/?p=1&amp;t=827" target="_blank" rel="noopener">13:47</a></td></tr>
+      <tr data-key="v1p1-11"><td class="check"><input type="checkbox"></td><td class="n">11</td><td class="tag"><span class="badge must">必做</span></td><td>只对星云图用 EZ 脚本（EZ Processing 拉伸）转为非线性。先改参数再跑；具体数值字幕未读出。</td><td class="why">先把星云拉到能看的亮度</td><td class="t"><a href="https://www.bilibili.com/video/BV1vD2CBcEg8/?p=1&amp;t=889" target="_blank" rel="noopener">14:49</a></td></tr>
+      <tr data-key="v1p1-12"><td class="check"><input type="checkbox"></td><td class="n">12</td><td class="tag"><span class="badge opt">可选</span></td><td>若中间过亮、与两侧对比过强，可用 EZ HDR。跑完后删掉新生成的两张蒙版。喜欢中间更亮可以跳过。本视频保留了这一步，以便看清创生之柱。</td><td class="why">把两侧区域亮度拉到同一档次</td><td class="t"><a href="https://www.bilibili.com/video/BV1vD2CBcEg8/?p=1&amp;t=922" target="_blank" rel="noopener">15:22</a></td></tr>
+      <tr data-key="v1p1-13"><td class="check"><input type="checkbox"></td><td class="n">13</td><td class="tag"><span class="badge opt">可选</span></td><td>暗部星云拉细节：本例故意跳过。主讲认为暗部信噪比差，拉起来噪声会爆。</td><td class="why">不要为了小的失掉大的</td><td class="t"><a href="https://www.bilibili.com/video/BV1vD2CBcEg8/?p=1&amp;t=976" target="_blank" rel="noopener">16:16</a></td></tr>
+      <tr data-key="v1p1-14"><td class="check"><input type="checkbox"></td><td class="n">14</td><td class="tag"><span class="badge must">必做</span></td><td>LocalHistogramEqualization。鼠标中键拖框放大预览。调内核半径和应用力度；字幕未报具体数值，主讲用当屏预览定参。左下角箭头可回大图，然后应用。</td><td class="why">让创生之柱等结构更清楚</td><td class="t"><a href="https://www.bilibili.com/video/BV1vD2CBcEg8/?p=1&amp;t=989" target="_blank" rel="noopener">16:29</a></td></tr>
+      <tr data-key="v1p1-15"><td class="check"><input type="checkbox"></td><td class="n">15</td><td class="tag"><span class="badge must">必做</span></td><td>调色前抽出 L 通道做蒙版。用 HistogramTransformation 把 L 蒙版的暗部压掉，避免边缘噪声被拉起。蒙版盖到星云图，确认蒙版朝向（露出中间有信号区），关掉蒙版显示。</td><td class="why">只动有信号的主体，不动背景噪声</td><td class="t"><a href="https://www.bilibili.com/video/BV1vD2CBcEg8/?p=1&amp;t=1046" target="_blank" rel="noopener">17:26</a></td></tr>
+      <tr data-key="v1p1-16"><td class="check"><input type="checkbox"></td><td class="n">16</td><td class="tag"><span class="badge must">必做</span></td><td>打开 CurvesTransformation，点空心圆圈预览。先少量拉高饱和度（别一下拉太高）；整图仍偏绿就压低绿通道。以中间主体平衡为主，边上暗部可以少管。应用一次后点右下角重置，再调对比度：压暗部，在 RGB/K 把亮部拉起；对比过强就往回压。调完删掉 L 蒙版。</td><td class="why">SHO 调色难一遍定稿，先把三通道强度拉平</td><td class="t"><a href="https://www.bilibili.com/video/BV1vD2CBcEg8/?p=1&amp;t=1072" target="_blank" rel="noopener">17:52</a></td></tr>
+      <tr data-key="v1p1-17"><td class="check"><input type="checkbox"></td><td class="n">17</td><td class="tag"><span class="badge opt">可选</span></td><td>分颜色调色：把右下角预置的 PixelMath（yellow mask）拖到图上；公式字幕未读出。蒙版太硬就用蒙版模糊工具（Mask Blur）拖一层，再盖回原图。打开 CT：黄色=红+绿，要更黄/更红就压绿。同理做蓝色蒙版并模糊；想更蓝就拉高 B，觉得太蓝就压 B；想更紫就再压 G（绿与紫是补色）。其余颜色蒙版可课后自试。SHO 没有绝对标准，调到自己满意且不难看即可。</td><td class="why">哈勃色的精髓是平缓的彩虹过渡</td><td class="t"><a href="https://www.bilibili.com/video/BV1vD2CBcEg8/?p=1&amp;t=1237" target="_blank" rel="noopener">20:37</a></td></tr>
+      <tr data-key="v1p1-18"><td class="check"><input type="checkbox"></td><td class="n">18</td><td class="tag"><span class="badge must">必做</span></td><td>去掉蒙版后可再拉对比度加层次。经验：饱和度不变时，对比越高感官饱和越强，两者要平衡，不要让对比度完全带着饱和度跑；若被带偏了就再调一遍饱和度。</td><td class="why">对比和饱和会互相拽着</td><td class="t"><a href="https://www.bilibili.com/video/BV1vD2CBcEg8/?p=1&amp;t=1443" target="_blank" rel="noopener">24:03</a></td></tr>
+      <tr data-key="v1p1-19"><td class="check"><input type="checkbox"></td><td class="n">19</td><td class="tag"><span class="badge must">必做</span></td><td>非线性降噪，仍用 NXT。一个滑块用 0.9（字幕「<span class="suspect">Denoise carter</span>」，疑似彩噪 / Denoise）；明度噪声本例用 0.6（调色后噪声偏大）。</td><td class="why">拉伸和提对比之后要再压一次噪</td><td class="t"><a href="https://www.bilibili.com/video/BV1vD2CBcEg8/?p=1&amp;t=1549" target="_blank" rel="noopener">25:49</a></td></tr>
+      <tr data-key="v1p1-20"><td class="check"><input type="checkbox"></td><td class="n">20</td><td class="tag"><span class="badge no">不要做</span></td><td>USM 锐化：本例主讲觉得中间细节已够，不做。</td><td class="why">细节已够就不要再锐</td><td class="t"><a href="https://www.bilibili.com/video/BV1vD2CBcEg8/?p=1&amp;t=1578" target="_blank" rel="noopener">26:18</a></td></tr>
+      <tr data-key="v1p1-21"><td class="check"><input type="checkbox"></td><td class="n">21</td><td class="tag"><span class="badge must">必做</span></td><td>背景发红时用 HT 看直方图：红通道明显超出绿、蓝。只把红的左侧滑块往左少压一点，别压多了，也别动到主体，只让背景红不那么明显。</td><td class="why">背景拉向中性灰，保主体不偏色</td><td class="t"><a href="https://www.bilibili.com/video/BV1vD2CBcEg8/?p=1&amp;t=1590" target="_blank" rel="noopener">26:30</a></td></tr>
+      <tr data-key="v1p1-22"><td class="check"><input type="checkbox"></td><td class="n">22</td><td class="tag"><span class="badge must">必做</span></td><td>处理紫色窄带星点：ChannelExtraction 拆成 R/G/B。Scripts 中同一脚本包里的 NB to RGB Star Combination（字幕 narrow band to RGB star combination）：氢阿尔法图选 G 通道星点，氧三选 B，硫二选 R。点右下角应用，得到近白的 RGB 星点图，原单通道可删。</td><td class="why">把 SHO 紫星转成更像宽带的星色</td><td class="t"><a href="https://www.bilibili.com/video/BV1vD2CBcEg8/?p=1&amp;t=1642" target="_blank" rel="noopener">27:22</a></td></tr>
+      <tr data-key="v1p1-23"><td class="check"><input type="checkbox"></td><td class="n">23</td><td class="tag"><span class="badge must">必做</span></td><td>不要用 STF 自动拉星点，太猛。用 HT，目标选 nb to rgb stars，通道选 RGB/K，把中间滑块往左拉；往往要应用多次。对照原线性星点的 STF 预览，拉到接近即可，不要拉那么高（星会又亮又密）。再用饱和度提一下，应用一次，让星点带上颜色。</td><td class="why">线性去星后必须自己掌控星点拉伸强度</td><td class="t"><a href="https://www.bilibili.com/video/BV1vD2CBcEg8/?p=1&amp;t=1709" target="_blank" rel="noopener">28:29</a></td></tr>
+      <tr data-key="v1p1-24"><td class="check"><input type="checkbox"></td><td class="n">24</td><td class="tag"><span class="badge must">必做</span></td><td>用 PixelMath 把星云与星点合并（字幕「<span class="suspect">study make</span>」）：公式里两个括号分别填 SHO 星云图名和 nb to rgb stars；下方可勾 Replace target image。具体公式字幕未读出，请看画面或配套图标。若贴回去后星又亮又大：撤销合并，把星点图撤回一步，减弱 HT 拉伸，再打一遍饱和度，再合并。</td><td class="why">星点大小全靠 HT 拉伸量着</td><td class="t"><a href="https://www.bilibili.com/video/BV1vD2CBcEg8/?p=1&amp;t=1790" target="_blank" rel="noopener">29:50</a></td></tr>
+      <tr data-key="v1p1-25"><td class="check"><input type="checkbox"></td><td class="n">25</td><td class="tag"><span class="badge opt">可选</span></td><td>脚本转出的宽带星点和实拍 RGB 星点有差距，不能过度依赖。想要好看的星，最好另拍一份 RGB 星点替换（上期 HOO 视频的做法）。没时间拍时，这套脚本只是退路。</td><td class="why">算法合成的星不是全光谱实拍恒星</td><td class="t"><a href="https://www.bilibili.com/video/BV1vD2CBcEg8/?p=1&amp;t=1870" target="_blank" rel="noopener">31:10</a></td></tr>
+    </tbody>
+  </table>
+</section>
+</div>
+<div id="pane-p2" class="subpane hidden">
+<section class="block" id="p2-flow">
+  <h2>P2 流程图：彩色相机 HO + SO 双窄带</h2>
+  <p class="caption">前半段专门拆出 S/H/O；合成之后主讲说与 P1 完全一样，只是讲得更快。</p>
+  <div class="flow">
+    <div class="node start">叠加好的 HO 与 SO 双窄带</div><div class="edge"></div>
+    <div class="node">改名为 HO、SO</div><div class="edge"></div>
+    <div class="node">StarAlignment<small>两通道互相对齐</small></div><div class="edge"></div>
+    <div class="node">拆 HO<small>R→H；(G+B)/2→HO_O</small></div><div class="edge"></div>
+    <div class="node">拆 SO<small>R→S；(G+B)/2→SO_O</small></div><div class="edge"></div>
+    <div class="node">合并两份 O<small>(HO_O+SO_O)/2</small></div><div class="edge"></div>
+    <div class="node">ChannelCombination SHO<small>与 P1 相同</small></div><div class="edge"></div>
+    <div class="node">DynamicCrop + 转正构图</div><div class="edge"></div>
+    <div class="node">背景提取（可跳）<small>本例手动 8 个点</small></div><div class="edge"></div>
+    <div class="node">BN + CC<small>白参考仍用星云</small></div><div class="edge"></div>
+    <div class="node">BXT → NXT 线性 → SXT 去星</div><div class="edge"></div>
+    <div class="node">EZ 拉伸 → LHE → CT 调色</div><div class="edge"></div>
+    <div class="node">NXT 非线性 → HT 背景 → 星点脚本合并</div><div class="edge"></div>
+    <div class="node end">成片</div>
+  </div>
+  <div class="callout info">
+    <strong>与 P1 的分界</strong>
+    主讲明确：得到 S、H、O 三个单通道之后，后面流程与黑白相机视频完全一样。P2 从合成起讲得较快，细节以 P1 为准；下表只把 P2 里实际演示过的操作和数值写全。
+  </div>
+</section>
+
+<section class="block" id="p2-steps">
+  <h2>P2 逐步清单</h2>
+  <p class="caption">时间码对 P2（?p=2）。</p>
+  <table class="steps">
+    <thead><tr><th></th><th>步骤</th><th></th><th>做什么</th><th>为何</th><th>时间</th></tr></thead>
+    <tbody>
+      <tr data-key="v1p2-1"><td class="check"><input type="checkbox"></td><td class="n">1</td><td class="tag"><span class="badge must">必做</span></td><td>素材是两张彩色叠加图：HO 双窄带与 SO 双窄带。想用彩色相机拍 SHO，必须搭这两块滤镜。本例是彩色相机 2600 + 「瑞星」 D1、D2，带宽各 6 nm（<span class="suspect">字幕疑似 Askar Colour Magic D1=HO、D2=SO</span>）。去掉默认 integration 后缀，改名为 HO、SO。</td><td class="why">先把两份双窄带素材认清楚</td><td class="t"><a href="https://www.bilibili.com/video/BV1vD2CBcEg8/?p=2&amp;t=8" target="_blank" rel="noopener">00:08</a></td></tr>
+      <tr data-key="v1p2-2"><td class="check"><input type="checkbox"></td><td class="n">2</td><td class="tag"><span class="badge must">必做</span></td><td>StarAlignment：参考图任选一张，另一张放入待对齐。应用后删掉旧的 SO（或相应未对齐图）并改名。</td><td class="why">两通道不同夜拍，位置对不齐</td><td class="t"><a href="https://www.bilibili.com/video/BV1vD2CBcEg8/?p=2&amp;t=92" target="_blank" rel="noopener">01:32</a></td></tr>
+      <tr data-key="v1p2-3"><td class="check"><input type="checkbox"></td><td class="n">3</td><td class="tag"><span class="badge must">必做</span></td><td>先处理 HO：ChannelExtraction 拆成 RGB。R 是 H，改名为 HO 的 H；G 与 B 都是 O，信息应该很像。关掉原彩色图。</td><td class="why">拜耳阵列把 H 分给红像素，O 分给绿和蓝</td><td class="t"><a href="https://www.bilibili.com/video/BV1vD2CBcEg8/?p=2&amp;t=248" target="_blank" rel="noopener">04:08</a></td></tr>
+      <tr data-key="v1p2-4"><td class="check"><input type="checkbox"></td><td class="n">4</td><td class="tag"><span class="badge must">必做</span></td><td>PixelMath：英文括号里写 G + B，括号外除以 2，即 (G + B) / 2。下方选 Create new image，命名 HO_O。然后可删 G、B。</td><td class="why">把两路 O 信息平均成一条 O</td><td class="t"><a href="https://www.bilibili.com/video/BV1vD2CBcEg8/?p=2&amp;t=299" target="_blank" rel="noopener">04:59</a></td></tr>
+      <tr data-key="v1p2-5"><td class="check"><input type="checkbox"></td><td class="n">5</td><td class="tag"><span class="badge must">必做</span></td><td>SO 同理：拆 RGB；R 改名为 S。PixelMath 改图像名，(SO_G + SO_B) / 2，Create new image，命名 SO_O。删掉 G、B 和彩色原图。</td><td class="why">从 SO 双窄带拆出 S 和另一份 O</td><td class="t"><a href="https://www.bilibili.com/video/BV1vD2CBcEg8/?p=2&amp;t=339" target="_blank" rel="noopener">05:39</a></td></tr>
+      <tr data-key="v1p2-6"><td class="check"><input type="checkbox"></td><td class="n">6</td><td class="tag"><span class="badge must">必做</span></td><td>两份 O 再平均一次：PixelMath (HO_O + SO_O) / 2，得到完整 O。现在手头是 S、H、O 三张单通道，可以改成清楚名字。</td><td class="why">两块滤镜都拍到了 O，平均后信噪比更好</td><td class="t"><a href="https://www.bilibili.com/video/BV1vD2CBcEg8/?p=2&amp;t=399" target="_blank" rel="noopener">06:39</a></td></tr>
+      <tr data-key="v1p2-7"><td class="check"><input type="checkbox"></td><td class="n">7</td><td class="tag"><span class="badge must">必做</span></td><td>与 P1 一样 ChannelCombination：R=S，G=H，B=O。关掉 RGB 锁链再 STF。可关掉三张单通道。</td><td class="why">从这里起就和黑白相机素材一样了</td><td class="t"><a href="https://www.bilibili.com/video/BV1vD2CBcEg8/?p=2&amp;t=507" target="_blank" rel="noopener">08:27</a></td></tr>
+      <tr data-key="v1p2-8"><td class="check"><input type="checkbox"></td><td class="n">8</td><td class="tag"><span class="badge must">必做</span></td><td>DynamicCrop 裁掉各通道没重合的边缘，只留中间完全重合的区域。本例玫瑰星云是倒的，主讲又把图转正（旋转工具字幕未点名，请看画面）。</td><td class="why">避免边缘接缝影响后面步骤</td><td class="t"><a href="https://www.bilibili.com/video/BV1vD2CBcEg8/?p=2&amp;t=517" target="_blank" rel="noopener">08:37</a></td></tr>
+      <tr data-key="v1p2-9"><td class="check"><input type="checkbox"></td><td class="n">9</td><td class="tag"><span class="badge opt">可选</span></td><td>背景提取：6 nm 窄带加低光害环境下，本例几乎没有梯度，不做也行。主讲仍手动打了 8 个点（每个象限少许几个，不用打太多）后应用，只去掉一点点梯度。这是手动打点的做法，与 P1 的自动 GC 不同。</td><td class="why">梯度很弱时可轻操或跳过</td><td class="t"><a href="https://www.bilibili.com/video/BV1vD2CBcEg8/?p=2&amp;t=542" target="_blank" rel="noopener">09:02</a></td></tr>
+      <tr data-key="v1p2-10"><td class="check"><input type="checkbox"></td><td class="n">10</td><td class="tag"><span class="badge must">必做</span></td><td>BN：在背景上做预览，Reference 选 Preview01。字幕：背景最大约 0.003，Upper Limit 用 0.005 或 0.004（<span class="suspect">字幕一度作 0.04，与 0.003 量级不符，疑为 0.004</span>）。应用后重新 STF。</td><td class="why">先把背景中和</td><td class="t"><a href="https://www.bilibili.com/video/BV1vD2CBcEg8/?p=2&amp;t=583" target="_blank" rel="noopener">09:43</a></td></tr>
+      <tr data-key="v1p2-11"><td class="check"><input type="checkbox"></td><td class="n">11</td><td class="tag"><span class="badge must">必做</span></td><td>CC：背景再查一遍，本例变成 0.0002，上限用 0.002 或 0.001。白参考仍框星云主体（Preview02）；关掉结构检测。Reference image 也可选 Preview02，不选差不多。应用后开 RGB 锁链再 STF。关 CC，删两个预览。星点仍会是紫的。</td><td class="why">与 P1 同理，白参考用星云不用星点</td><td class="t"><a href="https://www.bilibili.com/video/BV1vD2CBcEg8/?p=2&amp;t=611" target="_blank" rel="noopener">10:11</a></td></tr>
+      <tr data-key="v1p2-12"><td class="check"><input type="checkbox"></td><td class="n">12</td><td class="tag"><span class="badge must">必做</span></td><td>BlurXTerminator 反卷积。接着 NXT 3 模型：打开第一个按钮；彩噪 0.4，评估噪声后明度用 0.25。</td><td class="why">线性阶段先收锐再轻降噪</td><td class="t"><a href="https://www.bilibili.com/video/BV1vD2CBcEg8/?p=2&amp;t=661" target="_blank" rel="noopener">11:01</a></td></tr>
+      <tr data-key="v1p2-13"><td class="check"><input type="checkbox"></td><td class="n">13</td><td class="tag"><span class="badge must">必做</span></td><td>SXT 去星：关掉右边按钮，点开左边后应用。星点图先最小化。</td><td class="why">与 P1 一样，线性阶段把星拆走</td><td class="t"><a href="https://www.bilibili.com/video/BV1vD2CBcEg8/?p=2&amp;t=690" target="_blank" rel="noopener">11:30</a></td></tr>
+      <tr data-key="v1p2-14"><td class="check"><input type="checkbox"></td><td class="n">14</td><td class="tag"><span class="badge must">必做</span></td><td>星云图用 EZ 脚本做非线性拉伸（字幕「分析性拉伸」）。然后 LHE，参数按预览少改，数值未报。</td><td class="why">先拉亮再强结构</td><td class="t"><a href="https://www.bilibili.com/video/BV1vD2CBcEg8/?p=2&amp;t=703" target="_blank" rel="noopener">11:43</a></td></tr>
+      <tr data-key="v1p2-15"><td class="check"><input type="checkbox"></td><td class="n">15</td><td class="tag"><span class="badge must">必做</span></td><td>抽 L 蒙版，HT 压掉左侧暗部，盖到星云图，确认朝向。CT 预览：先拉高饱和度才能看出哪路偏色；本例绿偏多，压绿后玫瑰星云的 SHO 色彩就出来。可再微调一次。调对比度时，主讲觉得先关掉这张蒙版更好，改为全局应用。</td><td class="why">饱和拉起来才能判偏色</td><td class="t"><a href="https://www.bilibili.com/video/BV1vD2CBcEg8/?p=2&amp;t=730" target="_blank" rel="noopener">12:10</a></td></tr>
+      <tr data-key="v1p2-16"><td class="check"><input type="checkbox"></td><td class="n">16</td><td class="tag"><span class="badge opt">可选</span></td><td>分色调色先动黄色外圈金边：生成蒙版→模糊→盖上→CT 把红少拉高。别拉成纯红，黄里透点橙就行；饱和也可少提，不要太高。再套 L 蒙版做一次全局调色、提亮。删掉各蒙版后，在没蒙版时再调一次对比度。曲线怎么拉要凭经验看效果。</td><td class="why">单独把金边调舒服</td><td class="t"><a href="https://www.bilibili.com/video/BV1vD2CBcEg8/?p=2&amp;t=816" target="_blank" rel="noopener">13:36</a></td></tr>
+      <tr data-key="v1p2-17"><td class="check"><input type="checkbox"></td><td class="n">17</td><td class="tag"><span class="badge must">必做</span></td><td>NXT 3.0 模型做最后非线性降噪。高强度拉伸调色后噪声偏大，力度可拉高，本例用 0.65。</td><td class="why">非线性后噪声被放大，要加重降噪</td><td class="t"><a href="https://www.bilibili.com/video/BV1vD2CBcEg8/?p=2&amp;t=1019" target="_blank" rel="noopener">16:59</a></td></tr>
+      <tr data-key="v1p2-18"><td class="check"><input type="checkbox"></td><td class="n">18</td><td class="tag"><span class="badge must">必做</span></td><td>背景发红：HT 少压红通道，让背景趋近中性灰。再调全局对比度；字幕「<span class="suspect">用 S 来调用 HT</span>」，疑为阴影滑块或快捷方式，请对照画面。</td><td class="why">收尾背景色和对比</td><td class="t"><a href="https://www.bilibili.com/video/BV1vD2CBcEg8/?p=2&amp;t=1048" target="_blank" rel="noopener">17:28</a></td></tr>
+      <tr data-key="v1p2-19"><td class="check"><input type="checkbox"></td><td class="n">19</td><td class="tag"><span class="badge must">必做</span></td><td>星点做法与 P1 相同：拆 RGB，打开脚本包里的 NB to RGB Star Combination（字幕 <span class="suspect">cdl store</span>）；Ha 选 G，OIII 选 B，SII 选 R，应用。关原单通道。HT 拉伸星点，可提饱和度，再合并回星云图，然后删掉旧星点图。</td><td class="why">把紫色窄带星转成更自然的宽带星色</td><td class="t"><a href="https://www.bilibili.com/video/BV1vD2CBcEg8/?p=2&amp;t=1087" target="_blank" rel="noopener">18:07</a></td></tr>
+    </tbody>
+  </table>
+</section>
+</div>
+</div>
+<div id="pane-v2" class="pane hidden">
+
+<section class="block" id="v2-intro">
+  <h2>适用材料与软件准备</h2>
+  <dl class="props">
+    <dt>主讲</dt><dd>Linea松果</dd>
+    <dt>视频</dt><dd><a href="https://www.bilibili.com/video/BV1tfw4zyEDk/" target="_blank" rel="noopener">BV1tfw4zyEDk</a></dd>
+    <dt>设备与素材</dt><dd>Seestar S30 Pro，光害滤镜（双窄带），北京八级光污染窗台，玫瑰星云，累计 3 小时</dd>
+    <dt>叠加</dt><dd>按前期教程用 Siril 只叠亮场；S30 Pro 不需自拍校准场</dd>
+    <dt>插件</dt><dd>PixInsight + RC-Astro 三件套（BXT / NXT / SXT），以及 GraXpert、SetiAstro 脚本</dd>
+    <dt>工作流</dt><dd>主讲网盘有图标工作流，双击或拖进 PI。图标打不开时，按名字在 Process Explorer 里搜</dd>
+  </dl>
+  <div class="callout info">
+    <strong>这套不是经典 SHO 三滤镜合成</strong>
+    本片是智能望远镜双窄带原图，用 SPCC 窄带模式校色，再用 Narrowband Normalization 的 HOO 色盘做伪哈勃色。不要把视频 1 的 ChannelCombination（R=S, G=H, B=O）或「禁用 SPCC」搬过来。喜欢双窄带原红的人，可以跳过后面的转色步骤。
+  </div>
+  <p>Process Explorer 若左边没有：View → Explorer Windows → Process Explorer，快捷键 Ctrl+Alt+P。GraXpert 等插件需按前期教程装好。</p>
+</section>
+
+<section class="block" id="v2-flow">
+  <h2>视频 2 流程图</h2>
+  <p class="caption">从 Siril 叠好的主图到成片。虚线为可选或失败时才改的路径。</p>
+  <div class="flow">
+    <div class="node start">Siril 叠好的双窄带图</div><div class="edge"></div>
+    <div class="node">导入 PI，改名 RGB<small>STF：先不要勾锁链</small></div><div class="edge"></div>
+    <div class="node">DynamicCrop<small>裁掉边缘缝和噪带</small></div><div class="edge"></div>
+    <div class="node">GraXpert 背景提取<small>Subtraction，0.1–0.2</small></div><div class="edge"></div>
+    <div class="node">ImageSolver 解析</div><div class="edge"></div>
+    <div class="node">SPCC 窄带模式<small>校完后勾上 RGB 锁再 STF</small></div><div class="edge"></div>
+    <div class="node">BXT<small>先 Correct Only，再 0.40 / 0.30 / 0.6</small></div><div class="edge"></div>
+    <div class="node">NXT 第一次<small>0.75 和 1</small></div><div class="edge"></div>
+    <div class="node">SXT 去星<small>得到 RGB/stars</small></div><div class="edge"></div>
+    <div class="node">Statistical Stretch<small>裁切 0.4%–0.5%</small></div><div class="edge"></div>
+    <div class="node">NXT 第二次<small>0.65 和 1</small></div><div class="edge"></div>
+    <div class="node">LHE + CT<small>220 与 0.2；微 S 曲线</small></div><div class="edge"></div>
+    <div class="node decision">要伪哈勃色还是保原红？</div>
+    <div class="split">
+      <div class="col">
+        <div class="elabel">伪哈勃色</div>
+        <div class="edge"></div>
+        <div class="node">RangeSelection 蒙版 main<small>Narrowband Normalization HOO</small></div>
+        <div class="edge"></div>
+        <div class="node">蓝蒙版 real_blue + CT</div>
+      </div>
+      <div class="col">
+        <div class="elabel dash">保留双窄带原红</div>
+        <div class="edge"></div>
+        <div class="node">直接进入星点步骤</div>
+      </div>
+    </div>
+    <div class="edge"></div>
+    <div class="node">NB to RGB Star Combination<small>OSC；0.55 与 2.2</small></div><div class="edge"></div>
+    <div class="node">抽 L → NXT 0.6/1 → Image Detail 1.5</div><div class="edge"></div>
+    <div class="node">Convolution 2–3 去色块<small>LRGBCombination 只合 L</small></div><div class="edge"></div>
+    <div class="node">Toolbox Combine Images</div><div class="edge"></div>
+    <div class="node end">成片</div>
+  </div>
+</section>
+
+<section class="block" id="v2-steps">
+  <h2>视频 2 逐步清单</h2>
+  <p class="caption">主讲强调少量多次，每一步别做太激进。</p>
+  <table class="steps">
+    <thead><tr><th></th><th>步骤</th><th></th><th>做什么</th><th>为何</th><th>时间</th></tr></thead>
+    <tbody>
+      <tr data-key="v2-1"><td class="check"><input type="checkbox"></td><td class="n">1</td><td class="tag"><span class="badge must">必做</span></td><td>可先导入主讲的工作流图标。把叠加图拖进 PI，窗口最小化。右上角「核弹+屏幕」或 Processes 里的 ScreenTransferFunction。右键图标 Identifier，改名为 RGB。</td><td class="why">线性图是黑的，要先能看见</td><td class="t"><a href="https://www.bilibili.com/video/BV1tfw4zyEDk/?t=188" target="_blank" rel="noopener">03:08</a></td></tr>
+      <tr data-key="v2-2"><td class="check"><input type="checkbox"></td><td class="n">2</td><td class="tag"><span class="badge must">必做</span></td><td>STF：点下边小核弹头做自动拉伸。第一步不要勾 RGB 锁链；勾上再点核弹图会变得古怪。可再点右上角「核弹向上箭头」做更强的暴力拉伸，专门看边缘有没有接缝、更重的噪带。</td><td class="why">校色前不链三通道；强拉伸用来找环痕</td><td class="t"><a href="https://www.bilibili.com/video/BV1tfw4zyEDk/?t=231" target="_blank" rel="noopener">03:51</a></td></tr>
+      <tr data-key="v2-3"><td class="check"><input type="checkbox"></td><td class="n">3</td><td class="tag"><span class="badge must">必做</span></td><td>DynamicCrop：拖边框裁掉环痕。拖错了点右下角 Reset（四箭头）复位。裁完点绿色对勾 Execute（主讲先说小三角又改口为对勾）。然后点下边小核弹，退出暴力拉伸，恢复普通预览。</td><td class="why">边缘噪点更重，提前裁掉不影响后面</td><td class="t"><a href="https://www.bilibili.com/video/BV1tfw4zyEDk/?t=273" target="_blank" rel="noopener">04:33</a></td></tr>
+      <tr data-key="v2-4"><td class="check"><input type="checkbox"></td><td class="n">4</td><td class="tag"><span class="badge must">必做</span></td><td>GraXpert（零基础先用自动；进阶再学 DBE）。Process Explorer 搜 GraXpert。Image 选 RGB；纠正方式选 Subtraction；Smoothing 主讲偏好 0.1–0.2（有人喜欢 0.9）；下边两个勾都勾上（名称未念）；绿色对勾跑。左侧是背景图，用右上角自动拉伸预览（字幕「<span class="suspect">小小的 24</span>」）。只要没把星云结构提进背景就能用。确认后关掉背景窗。</td><td class="why">去掉窗台下重上轻的光污染梯度</td><td class="t"><a href="https://www.bilibili.com/video/BV1tfw4zyEDk/?t=330" target="_blank" rel="noopener">05:30</a></td></tr>
+      <tr data-key="v2-5"><td class="check"><input type="checkbox"></td><td class="n">5</td><td class="tag"><span class="badge must">必做</span></td><td>校色前先天文解析。Scripts → Astrometry → ImageSolver（字幕 image server）。普通天文望远镜图文件里已有参数，不用改很多。Model parameters 里 Online star catalog 建议选 PPMXL 或 Gaia DR2，不要依赖 Automatic（智能望远镜容易失败）。取消自动星等，手动设 13.5 或 15 左右。解析失败时再展开 Advanced（字幕 ADONCE），把 Detection scales 调到 7。点 OK。左键点图，下方出现 ICRS 坐标就说明解析成功。若没显示：打开 Readout options，勾上 Show result preview。</td><td class="why">SPCC 依赖星表解析</td><td class="t"><a href="https://www.bilibili.com/video/BV1tfw4zyEDk/?t=495" target="_blank" rel="noopener">08:15</a></td></tr>
+      <tr data-key="v2-6"><td class="check"><input type="checkbox"></td><td class="n">6</td><td class="tag"><span class="badge must">必做</span></td><td>SPCC（SpectrophotometricColorCalibration）。上面两项不用管。双窄带/光害滤镜必须勾 Narrowband Filter Mode；宽带不要勾。带宽：字幕「C star / Seestar 是 20 / 30 / 30，DwarfLab 是 15 / 30 / 30，这里默认也可先不改」。其余不动；仅当 SPCC 失败时把亮度改成 15。点下边蓝色小方块应用。看拟合图里绿点是否贴合。校完图会变得很怪：再点 STF 时要把锁链勾上，再点核弹，颜色才恢复正常。</td><td class="why">窄带模式才能对上滤镜带宽；校色后必须链通道再拉伸</td><td class="t"><a href="https://www.bilibili.com/video/BV1tfw4zyEDk/?t=614" target="_blank" rel="noopener">10:14</a></td></tr>
+      <tr data-key="v2-7"><td class="check"><input type="checkbox"></td><td class="n">7</td><td class="tag"><span class="badge must">必做</span></td><td>BlurXTerminator：先勾 Correct Only，蓝色小三角拖到图上（或点方块）跑一次。再取消 Correct Only，把上面参数改成 0.40、0.30、0.6（<span class="suspect">字幕未逐一报滑块名，请对照画面</span>），再应用一次。</td><td class="why">先纠发散，再对星点和星云做反卷积</td><td class="t"><a href="https://www.bilibili.com/video/BV1tfw4zyEDk/?t=718" target="_blank" rel="noopener">11:58</a></td></tr>
+      <tr data-key="v2-8"><td class="check"><input type="checkbox"></td><td class="n">8</td><td class="tag"><span class="badge must">必做</span></td><td>NoiseXTerminator 第一次：第一个 Denoise 设 0.75，下边一项选 1（默认约 0.9 和 2）。小三角拖上去。主讲强调少量多次，留给后面余地。</td><td class="why">线性阶段只做初步降噪</td><td class="t"><a href="https://www.bilibili.com/video/BV1tfw4zyEDk/?t=779" target="_blank" rel="noopener">12:59</a></td></tr>
+      <tr data-key="v2-9"><td class="check"><input type="checkbox"></td><td class="n">9</td><td class="tag"><span class="badge must">必做</span></td><td>StarXTerminator：对照主讲工作流图标上的勾选（字幕未逐项念名），小三角拖上去。会多出一张自动命名为 RGB/stars 的纯星点图（字幕「二级 B 下斜杠 stars」）。星点图先最小化，星云图里应该已经没有星。</td><td class="why">星云和星点要分开处理</td><td class="t"><a href="https://www.bilibili.com/video/BV1tfw4zyEDk/?t=808" target="_blank" rel="noopener">13:28</a></td></tr>
+      <tr data-key="v2-10"><td class="check"><input type="checkbox"></td><td class="n">10</td><td class="tag"><span class="badge must">必做</span></td><td>Scripts → SetiAstro → Statistical Stretch（字幕 CITAO / SATIASTRO）。Zoom out 看全图。勾选要处理的 RGB。把 Black point sigma 先拉小，例如 2.4，点 Calculate clip pixels；反复改 BS 并重算，直到裁切百分比约 0.4%–0.5%（本例 0.4146%）。其余不管，Preview Refresh，再 Execute。看到提示 STF has been disabled 后，关掉 STF 窗口。</td><td class="why">这是主讲长期使用的拉伸经验区间</td><td class="t"><a href="https://www.bilibili.com/video/BV1tfw4zyEDk/?t=844" target="_blank" rel="noopener">14:04</a></td></tr>
+      <tr data-key="v2-11"><td class="check"><input type="checkbox"></td><td class="n">11</td><td class="tag"><span class="badge must">必做</span></td><td>拉伸后图会更噪（第一次降噪故意留了余地，又是八级区）。NXT 第二次：0.65 和 1，再拖上去。</td><td class="why">非线性后再降一次，仍然少量多次</td><td class="t"><a href="https://www.bilibili.com/video/BV1tfw4zyEDk/?t=941" target="_blank" rel="noopener">15:41</a></td></tr>
+      <tr data-key="v2-12"><td class="check"><input type="checkbox"></td><td class="n">12</td><td class="tag"><span class="badge must">必做</span></td><td>LocalHistogramEqualization 提对比。主讲常用参数 220 和 0.2（字幕「<span class="suspect">二百二 零.2</span>」，对应哪两个滑块请看画面，多为内核半径与应用力度）。可用小圆圈 Real-Time Preview；若已点方块应用过一次，要看原图而不是预览窗——预览窗会在已处理结果上再叠一层。</td><td class="why">拉伸降噪后先加一点对比</td><td class="t"><a href="https://www.bilibili.com/video/BV1tfw4zyEDk/?t=969" target="_blank" rel="noopener">16:09</a></td></tr>
+      <tr data-key="v2-13"><td class="check"><input type="checkbox"></td><td class="n">13</td><td class="tag"><span class="badge must">必做</span></td><td>CurvesTransformation：开预览。在 RGB 上点两下，拉出微弱 S 曲线（左边暗部微压，右边高光微提）。右边 C 是鲜艳度、S 是饱和度，在曲线上少往左上拖一点加强。点方块应用一次；不要按预览窗再应用二次，应用后归位。</td><td class="why">再要一点对比和鲜艳，为后面调色打底</td><td class="t"><a href="https://www.bilibili.com/video/BV1tfw4zyEDk/?t=1046" target="_blank" rel="noopener">17:26</a></td></tr>
+      <tr data-key="v2-14"><td class="check"><input type="checkbox"></td><td class="n">14</td><td class="tag"><span class="badge opt">可选</span></td><td>若喜欢双窄带原色（偏红），可以跳过下面的蒙版和 Narrowband Normalization，直接进星点步骤。要蓝、橙、红的伪哈勃色就继续。</td><td class="why">转色是口味选项</td><td class="t"><a href="https://www.bilibili.com/video/BV1tfw4zyEDk/?t=1104" target="_blank" rel="noopener">18:24</a></td></tr>
+      <tr data-key="v2-15"><td class="check"><input type="checkbox"></td><td class="n">15</td><td class="tag"><span class="badge must">必做</span></td><td>RangeSelection 做星云蒙版。开圆形预览。先把 Smoothness、Fuzziness 都拉到 0，再拖最上边 Lower limit，让白色区覆盖星云（多点预览对照）。再拖 Fuzziness 细化边界，最后再调 Smoothness；数值随像素而异，没有绝对标准。点蓝色方块应用，蒙版改名 main。选中星云图，Select Mask 或 Ctrl+M，选 main。右上角 Show/Hide Mask 关掉红色覆盖；图标变红表示蒙版仍在生效。</td><td class="why">只对星云转色，不动背景</td><td class="t"><a href="https://www.bilibili.com/video/BV1tfw4zyEDk/?t=1118" target="_blank" rel="noopener">18:38</a></td></tr>
+      <tr data-key="v2-16"><td class="check"><input type="checkbox"></td><td class="n">16</td><td class="tag"><span class="badge must">必做</span></td><td>仍套着 main，打开 Narrowband Normalization，开预览。本次色盘选 HOO。亮度可保持默认。OIII boost（字幕「养 3 boost」）可按喜好少拖一点让它更蓝，也可默认。点蓝色方块应用。</td><td class="why">把双窄带底色转成 HOO 伪哈勃色</td><td class="t"><a href="https://www.bilibili.com/video/BV1tfw4zyEDk/?t=1219" target="_blank" rel="noopener">20:19</a></td></tr>
+      <tr data-key="v2-17"><td class="check"><input type="checkbox"></td><td class="n">17</td><td class="tag"><span class="badge must">必做</span></td><td>仍套 main，用 CT 再提 S（饱和）和 C（鲜艳）。若偏黄可少加红（R），微微一动就很明显。RGB 可再加一点对比。方块只应用一次，预览窗再应用会过饱。</td><td class="why">转色后要把色彩拉醒</td><td class="t"><a href="https://www.bilibili.com/video/BV1tfw4zyEDk/?t=1271" target="_blank" rel="noopener">21:11</a></td></tr>
+      <tr data-key="v2-18"><td class="check"><input type="checkbox"></td><td class="n">18</td><td class="tag"><span class="badge opt">可选</span></td><td>蓝色蒙版：把工作流里的 blue mask 图标拖到图上，再用 Mask Blur 连续拖两次。若蒙版连背景蓝也选中了，用 PixelMath 表达式编辑器：MAIN * blue_mask（乘号），应用后改名 real_blue。先套回 main 用 CT 再调一点饱和（想偏紫加蓝，想偏红加红）。再套 real_blue，拉高 B，并少提鲜艳和饱和，应用一次。主讲自诉本次 main 范围偏大，转色串到了星云外；实操应把蒙版收得更紧，并反复配合 Normalization 试。完事用 Remove Mask 摔掉蒙版。</td><td class="why">只加强星云里的蓝，不要把背景染蓝</td><td class="t"><a href="https://www.bilibili.com/video/BV1tfw4zyEDk/?t=1318" target="_blank" rel="noopener">21:58</a></td></tr>
+      <tr data-key="v2-19"><td class="check"><input type="checkbox"></td><td class="n">19</td><td class="tag"><span class="badge must">必做</span></td><td>星点：Scripts → SetiAstro → NB to RGB Star Combination。双窄带星点用这个；若本来就是 RGB 星点，改用 Star Stretch。本例勾 OSC image，选刚提取的 RGB/stars，下边三项全部勾上。参数按主讲的 0.55 和 2.2（<span class="suspect">滑块名字幕未报</span>），应用，得到 nb to rgb stars。SHO 素材则按自己的通道图去选。</td><td class="why">把双窄带星色转得更像真实宽带星</td><td class="t"><a href="https://www.bilibili.com/video/BV1tfw4zyEDk/?t=1516" target="_blank" rel="noopener">25:16</a></td></tr>
+      <tr data-key="v2-20"><td class="check"><input type="checkbox"></td><td class="n">20</td><td class="tag"><span class="badge must">必做</span></td><td>星点图若偏暗：打开 CT，先开预览，中键按住拖出放大区；左下角 Full Preview 可还原。提饱和度让星呈现蓝、黄、红。应用一次；若过了，右下角 Reset 后少量再应用。少量多次。</td><td class="why">星很小，要放大了再看饱和</td><td class="t"><a href="https://www.bilibili.com/video/BV1tfw4zyEDk/?t=1570" target="_blank" rel="noopener">26:10</a></td></tr>
+      <tr data-key="v2-21"><td class="check"><input type="checkbox"></td><td class="n">21</td><td class="tag"><span class="badge must">必做</span></td><td>在星云彩图上提取明度通道（左上角图标或工作流），得到 RGB/L。用 NXT 做最后一次降噪：0.6 和 1（字幕 0.61）。给 L 图套上 main，关掉红色蒙版显示，再锐化：Scripts 里的 Image Detail（字幕「<span class="suspect">script HLP Astro Image Detail</span>」，请在菜单或工作流里对照），目标选 RGB/L，两个参数都设 1.5，下边项参照画面。</td><td class="why">在明度层上降噪锐化，不直接把彩色噪点锐出来</td><td class="t"><a href="https://www.bilibili.com/video/BV1tfw4zyEDk/?t=1633" target="_blank" rel="noopener">27:13</a></td></tr>
+      <tr data-key="v2-22"><td class="check"><input type="checkbox"></td><td class="n">22</td><td class="tag"><span class="badge must">必做</span></td><td>彩图上若有蓝/红/黄交界色块，用 Convolution。开预览，中键拖选区域，只拖那一个滑块，看色块消失情况。主讲建议 2–3 之间。应用后，把刚才锐化并降噪过的 L 拖进 LRGBCombination 的 L；取消勾选 R/G/B，只留 L，蓝色小三角拖到刚卷积过的彩色星云图上。</td><td class="why">先模糊掉色块，再把锐利明度贴回去</td><td class="t"><a href="https://www.bilibili.com/video/BV1tfw4zyEDk/?t=1697" target="_blank" rel="noopener">28:17</a></td></tr>
+      <tr data-key="v2-23"><td class="check"><input type="checkbox"></td><td class="n">23</td><td class="tag"><span class="badge must">必做</span></td><td>贴回星点：Scripts → Toolbox（字幕 two box / to box）→ Combine Images。上边选 RGB 星云图，下边选 nb to rgb stars（宽带星点则选 RGB/stars）。点对勾得到成片。</td><td class="why">把分开处理过的星贴回星云</td><td class="t"><a href="https://www.bilibili.com/video/BV1tfw4zyEDk/?t=1781" target="_blank" rel="noopener">29:41</a></td></tr>
+      <tr data-key="v2-24"><td class="check"><input type="checkbox"></td><td class="n">24</td><td class="tag"><span class="badge opt">可选</span></td><td>最后还可用曲线微调饱和、对比和颜色，但主讲不建议再大动，容易影响整张背景。可再套回总蒙版 main，用曲线稍提亮主体后再关蒙版。本次演示的主要问题是蒙版范围偏大，转色串出星云；蒙版更小，蓝色会更集中。</td><td class="why">收尾只作微调，蒙版质量决定转色是否清爽</td><td class="t"><a href="https://www.bilibili.com/video/BV1tfw4zyEDk/?t=1811" target="_blank" rel="noopener">30:11</a></td></tr>
+    </tbody>
+  </table>
+</section>
+</div>
+
+<section class="block" id="flags">
+  <h2>字幕里仍属不定的地方</h2>
+  <p class="caption">这些没有按猜测写成定论。做到相应步时请回看视频画面。</p>
+  <table>
+    <thead><tr><th>位置</th><th>字幕原词</th><th>本页怎么处理</th></tr></thead>
+    <tbody>
+      <tr><td>视频 1 P1 06:46</td><td>GC / JC 自动背景提取</td><td>写成 GradientCorrection，不排除其它自动工具</td></tr>
+      <tr><td>P1 09:21、P2 18:17</td><td>CDS / CDRS 做的脚本、cdl store</td><td>对应 Find Background 与 NB to RGB Star Combination，脚本包名字未定</td></tr>
+      <tr><td>P1 14:11</td><td>SXT 取消右边按钮</td><td>具体勾选名未念，请看画面</td></tr>
+      <tr><td>P1 25:51</td><td>Denoise carter 用 0.9</td><td>按 0.9 与明度 0.6 记录，滑块名存疑</td></tr>
+      <tr><td>P1 29:55</td><td>study make，两个括号</td><td>按 PixelMath + Replace target image 记录，公式未读出</td></tr>
+      <tr><td>P2 00:30</td><td>瑞星 D1 / D2，6 nm</td><td>很像 Askar Colour Magic D1/D2，品牌仍标疑似</td></tr>
+      <tr><td>P2 10:00</td><td>0.005 或 0.04</td><td>0.04 与背景 0.003 量级不符，疑为 0.004</td></tr>
+      <tr><td>P2 17:46</td><td>用 S 来调用 HT</td><td>未定是阴影滑块还是快捷方式</td></tr>
+      <tr><td>视频 2 07:17</td><td>小小的 24 窗口</td><td>按自动拉伸预览背景图理解</td></tr>
+      <tr><td>视频 2 11:03</td><td>C star 二十三十三十</td><td>按 Seestar 20/30/30、DwarfLab 15/30/30 记录</td></tr>
+      <tr><td>视频 2 12:35</td><td>BXT 0.40 0.30 0.6</td><td>三个数字已写，滑块对应关系请看画面</td></tr>
+      <tr><td>视频 2 13:07</td><td>Denoise 0.75，下边选 1</td><td>第二项可能是模型或迭代，名称未念</td></tr>
+      <tr><td>视频 2 16:53</td><td>LHE 二百二 零.2</td><td>记为 220 与 0.2</td></tr>
+      <tr><td>视频 2 26:03</td><td>星点脚本 0.55 2.2</td><td>两个数字已写，滑块名未念</td></tr>
+      <tr><td>视频 2 27:35</td><td>script HLP Astro Image Detail</td><td>按 Image Detail、两个 1.5 记录，菜单路径请对照</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<footer class="note">单文件静态页，不依赖网络即可查看步骤；点击时间码才会打开 B 站。两套路不要混用。</footer>
+</div>
+<button type="button" class="to-top" id="to-top">回顶部</button>
+<script>
+(function () {
+  const KEY = "sho-flow-checks-v1";
+  const store = () => JSON.parse(localStorage.getItem(KEY) || "{}");
+  const save = (obj) => localStorage.setItem(KEY, JSON.stringify(obj));
+
+  function applyChecks() {
+    const data = store();
+    document.querySelectorAll("tr[data-key]").forEach((row) => {
+      const box = row.querySelector("input[type=checkbox]");
+      if (!box) return;
+      box.checked = !!data[row.dataset.key];
+      row.classList.toggle("done", box.checked);
+    });
+  }
+
+  document.addEventListener("change", (e) => {
+    const box = e.target;
+    if (!(box instanceof HTMLInputElement) || box.type !== "checkbox") return;
+    const row = box.closest("tr[data-key]");
+    if (!row) return;
+    const data = store();
+    if (box.checked) data[row.dataset.key] = true;
+    else delete data[row.dataset.key];
+    save(data);
+    row.classList.toggle("done", box.checked);
+  });
+
+  function showPane(id) {
+    document.querySelectorAll(".pane").forEach((el) => el.classList.toggle("hidden", el.id !== "pane-" + id));
+    document.querySelectorAll('.tabs .tab').forEach((btn) => {
+      btn.setAttribute("aria-selected", btn.dataset.pane === id ? "true" : "false");
+    });
+    if (id === "v1") document.body.classList.remove("on-v2");
+    history.replaceState(null, "", "#" + id);
+  }
+  function showSub(id) {
+    document.querySelectorAll(".subpane").forEach((el) => el.classList.toggle("hidden", el.id !== "pane-" + id));
+    document.querySelectorAll(".subtabs .tab").forEach((btn) => {
+      btn.setAttribute("aria-selected", btn.dataset.sub === id ? "true" : "false");
+    });
+    if (!document.body.classList.contains("show-all")) history.replaceState(null, "", "#v1-" + id);
+  }
+
+  document.querySelectorAll(".tabs .tab").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.body.classList.remove("show-all");
+      document.getElementById("btn-all").textContent = "展开全部便于打印";
+      showPane(btn.dataset.pane);
+    });
+  });
+  document.querySelectorAll(".subtabs .tab").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.body.classList.remove("show-all");
+      document.getElementById("btn-all").textContent = "展开全部便于打印";
+      showPane("v1");
+      showSub(btn.dataset.sub);
+    });
+  });
+
+  document.getElementById("btn-all").addEventListener("click", () => {
+    const on = document.body.classList.toggle("show-all");
+    document.getElementById("btn-all").textContent = on ? "回到分页视图" : "展开全部便于打印";
+    if (on) {
+      document.querySelectorAll(".pane, .subpane").forEach((el) => el.classList.remove("hidden"));
+    } else {
+      showPane("v1");
+      showSub("p1");
+    }
+  });
+
+  document.getElementById("btn-clear").addEventListener("click", () => {
+    if (!confirm("清除本页所有步骤勾选？")) return;
+    localStorage.removeItem(KEY);
+    applyChecks();
+  });
+
+  document.getElementById("to-top").addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+
+  const hash = (location.hash || "").replace("#", "");
+  if (hash === "v2") showPane("v2");
+  else if (hash === "v1-p2") { showPane("v1"); showSub("p2"); }
+  else { showPane("v1"); showSub("p1"); }
+  applyChecks();
+})();
+</script>
+</body>
+</html>

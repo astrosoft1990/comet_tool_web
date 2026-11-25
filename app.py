@@ -149,6 +149,10 @@ def format_ra_dec(ra_value, dec_value):
 def index():
     return render_template('index.html')
 
+@app.route('/sho')
+def sho_index():
+    return render_template('sho.html')
+
 # API路由：获取彗星列表用于搜索
 @app.route('/api/comet-list', methods=['GET'])
 def api_comet_list():
