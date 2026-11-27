@@ -1,0 +1,248 @@
+[
+  {
+    "id": "beijing",
+    "name": "北京",
+    "lon": 116.391,
+    "lat": 39.904
+  },
+  {
+    "id": "d6f8cbdddab0",
+    "name": "塞罕坝",
+    "lon": 117.68278,
+    "lat": 42.47278
+  },
+  {
+    "id": "qupaixingdaocheng",
+    "name": "趣拍星稻城",
+    "lon": 100.2267,
+    "lat": 29.0117
+  },
+  {
+    "id": "qupaixingxibanya",
+    "name": "趣拍星西班牙",
+    "lon": -2.6436,
+    "lat": 37.7397
+  },
+  {
+    "id": "changchun",
+    "name": "长春",
+    "lon": 125.3245,
+    "lat": 43.886
+  },
+  {
+    "id": "changsha",
+    "name": "长沙",
+    "lon": 112.982,
+    "lat": 28.194
+  },
+  {
+    "id": "tonghua",
+    "name": "通化",
+    "lon": 125.97,
+    "lat": 41.753
+  },
+  {
+    "id": "chengdu",
+    "name": "成都",
+    "lon": 104.066,
+    "lat": 30.572
+  },
+  {
+    "id": "chongqing",
+    "name": "重庆",
+    "lon": 106.504,
+    "lat": 29.533
+  },
+  {
+    "id": "dalian",
+    "name": "大连",
+    "lon": 121.618,
+    "lat": 38.914
+  },
+  {
+    "id": "fuzhou",
+    "name": "福州",
+    "lon": 119.306,
+    "lat": 26.075
+  },
+  {
+    "id": "guangzhou",
+    "name": "广州",
+    "lon": 113.264,
+    "lat": 23.129
+  },
+  {
+    "id": "guiyang",
+    "name": "贵阳",
+    "lon": 106.713,
+    "lat": 26.578
+  },
+  {
+    "id": "haikou",
+    "name": "海口",
+    "lon": 110.35,
+    "lat": 20.02
+  },
+  {
+    "id": "hangzhou",
+    "name": "杭州",
+    "lon": 120.153,
+    "lat": 30.287
+  },
+  {
+    "id": "harbin",
+    "name": "哈尔滨",
+    "lon": 126.642,
+    "lat": 45.756
+  },
+  {
+    "id": "hefei",
+    "name": "合肥",
+    "lon": 117.283,
+    "lat": 31.861
+  },
+  {
+    "id": "hohhot",
+    "name": "呼和浩特",
+    "lon": 111.67,
+    "lat": 40.818
+  },
+  {
+    "id": "jinan",
+    "name": "济南",
+    "lon": 117.0,
+    "lat": 36.675
+  },
+  {
+    "id": "kunming",
+    "name": "昆明",
+    "lon": 102.712,
+    "lat": 25.04
+  },
+  {
+    "id": "lanzhou",
+    "name": "兰州",
+    "lon": 103.823,
+    "lat": 36.058
+  },
+  {
+    "id": "lhasa",
+    "name": "拉萨",
+    "lon": 91.132,
+    "lat": 29.66
+  },
+  {
+    "id": "nanchang",
+    "name": "南昌",
+    "lon": 115.892,
+    "lat": 28.676
+  },
+  {
+    "id": "nanjing",
+    "name": "南京",
+    "lon": 118.796,
+    "lat": 32.06
+  },
+  {
+    "id": "nanning",
+    "name": "南宁",
+    "lon": 108.32,
+    "lat": 22.824
+  },
+  {
+    "id": "qingdao",
+    "name": "青岛",
+    "lon": 120.355,
+    "lat": 36.083
+  },
+  {
+    "id": "sanya",
+    "name": "三亚",
+    "lon": 109.508,
+    "lat": 18.247
+  },
+  {
+    "id": "shanghai",
+    "name": "上海",
+    "lon": 121.473,
+    "lat": 31.23
+  },
+  {
+    "id": "shenyang",
+    "name": "沈阳",
+    "lon": 123.429,
+    "lat": 41.796
+  },
+  {
+    "id": "shenzhen",
+    "name": "深圳",
+    "lon": 114.057,
+    "lat": 22.543
+  },
+  {
+    "id": "shijiazhuang",
+    "name": "石家庄",
+    "lon": 114.502,
+    "lat": 38.045
+  },
+  {
+    "id": "suzhou",
+    "name": "苏州",
+    "lon": 120.619,
+    "lat": 31.299
+  },
+  {
+    "id": "taiyuan",
+    "name": "太原",
+    "lon": 112.549,
+    "lat": 37.857
+  },
+  {
+    "id": "tianjin",
+    "name": "天津",
+    "lon": 117.19,
+    "lat": 39.125
+  },
+  {
+    "id": "urumqi",
+    "name": "乌鲁木齐",
+    "lon": 87.617,
+    "lat": 43.792
+  },
+  {
+    "id": "wuhan",
+    "name": "武汉",
+    "lon": 114.298,
+    "lat": 30.584
+  },
+  {
+    "id": "xiamen",
+    "name": "厦门",
+    "lon": 118.11,
+    "lat": 24.49
+  },
+  {
+    "id": "xian",
+    "name": "西安",
+    "lon": 108.94,
+    "lat": 34.341
+  },
+  {
+    "id": "xining",
+    "name": "西宁",
+    "lon": 101.778,
+    "lat": 36.623
+  },
+  {
+    "id": "yinchuan",
+    "name": "银川",
+    "lon": 106.278,
+    "lat": 38.466
+  },
+  {
+    "id": "zhengzhou",
+    "name": "郑州",
+    "lon": 113.625,
+    "lat": 34.746
+  }
+]

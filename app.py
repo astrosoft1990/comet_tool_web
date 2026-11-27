@@ -1,6 +1,9 @@
-from flask import Flask, request, jsonify, render_template
+from flask import Flask, request, jsonify, render_template, session
 import pandas as pd
 import json
+import os
+import secrets
+from functools import wraps
 from comet_location import (
     get_comet_location_by_time_and_lonlat,
     get_comet_location_by_sunset_time_and_lonlat,
@@ -16,9 +19,13 @@ import requests
 import re
 from datetime import datetime
 from weather import cloud_cover_forecast
+from pccp import get_pccp_at_time, get_pccp_location_by_time
+from sites import SiteError, add_site, delete_site, list_sites, reorder_sites, update_site
 
 app = Flask(__name__)
-app.json.sort_keys = False 
+app.json.sort_keys = False
+app.secret_key = os.environ.get('COMET_SECRET_KEY', 'comet-tool-admin-session')
+ADMIN_IP = '222.160.142.51' 
 # 缓存观测数据，避免重复请求 
 _observation_cache = {}
 
@@ -144,10 +151,108 @@ def format_ra_dec(ra_value, dec_value):
         # 如果转换失败，返回原始值的字符串形式
         return str(ra_value), str(dec_value)
 
+def is_admin_request():
+    return request.remote_addr == ADMIN_IP
+
+
+def admin_only(view):
+    @wraps(view)
+    def wrapped(*args, **kwargs):
+        if not is_admin_request():
+            if request.path.startswith('/api/'):
+                return jsonify({'success': False, 'error': '无权访问'}), 403
+            return render_template('forbidden.html'), 403
+        return view(*args, **kwargs)
+    return wrapped
+
+
+def csrf_token():
+    token = session.get('csrf_token')
+    if not token:
+        token = secrets.token_hex(16)
+        session['csrf_token'] = token
+    return token
+
+
+def require_csrf():
+    expected = session.get('csrf_token', '')
+    sent = request.headers.get('X-CSRF-Token', '')
+    if not expected or not secrets.compare_digest(expected, sent):
+        return jsonify({'success': False, 'error': '页面已过期，请刷新后再试'}), 403
+    return None
+
+
 # 主页路由
 @app.route('/')
 def index():
-    return render_template('index.html')
+    return render_template('index.html', show_admin=is_admin_request())
+
+
+@app.route('/api/sites', methods=['GET'])
+def api_sites():
+    try:
+        return jsonify({'success': True, 'data': list_sites()})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 400
+
+
+@app.route('/admin')
+@admin_only
+def admin_page():
+    return render_template('admin.html', csrf_token=csrf_token())
+
+
+@app.route('/api/admin/sites', methods=['POST'])
+@admin_only
+def api_admin_add_site():
+    rejected = require_csrf()
+    if rejected:
+        return rejected
+    try:
+        site = add_site(request.json or {})
+        return jsonify({'success': True, 'data': site})
+    except SiteError as e:
+        return jsonify({'success': False, 'error': str(e)}), 400
+
+
+@app.route('/api/admin/sites/order', methods=['PUT'])
+@admin_only
+def api_admin_reorder_sites():
+    rejected = require_csrf()
+    if rejected:
+        return rejected
+    try:
+        payload = request.json or {}
+        reorder_sites(payload.get('ids'))
+        return jsonify({'success': True, 'data': list_sites()})
+    except SiteError as e:
+        return jsonify({'success': False, 'error': str(e)}), 400
+
+
+@app.route('/api/admin/sites/<site_id>', methods=['PUT'])
+@admin_only
+def api_admin_update_site(site_id):
+    rejected = require_csrf()
+    if rejected:
+        return rejected
+    try:
+        site = update_site(site_id, request.json or {})
+        return jsonify({'success': True, 'data': site})
+    except SiteError as e:
+        return jsonify({'success': False, 'error': str(e)}), 400
+
+
+@app.route('/api/admin/sites/<site_id>', methods=['DELETE'])
+@admin_only
+def api_admin_delete_site(site_id):
+    rejected = require_csrf()
+    if rejected:
+        return rejected
+    try:
+        delete_site(site_id)
+        return jsonify({'success': True})
+    except SiteError as e:
+        return jsonify({'success': False, 'error': str(e)}), 400
 
 @app.route('/sho')
 def sho_index():
@@ -361,6 +466,39 @@ def api_brightest_comets_by_timerange():
     
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 400
+
+# API路由：指定时刻的待定彗星位置
+@app.route('/api/pccp-at-time', methods=['POST'])
+def api_pccp_at_time():
+    try:
+        data = request.json
+        lon = float(data.get('lon'))
+        lat = float(data.get('lat'))
+        time = data.get('time')
+        rows = get_pccp_at_time(lon, lat, time)
+        return jsonify({'success': True, 'data': rows})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 400
+
+
+# API路由：按时间序列定位一颗待定彗星
+@app.route('/api/pccp-location-by-time', methods=['POST'])
+def api_pccp_location_by_time():
+    try:
+        data = request.json
+        designation = data.get('designation')
+        lon = float(data.get('lon'))
+        lat = float(data.get('lat'))
+        start_time = data.get('start_time')
+        time_steps = int(data.get('time_steps', 10))
+        is_hour = data.get('is_hour', True)
+        rows = get_pccp_location_by_time(
+            designation, lon, lat, start_time, time_steps, is_hour
+        )
+        return jsonify({'success': True, 'data': rows})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 400
+
 
 if __name__ == '__main__':
     app.run(debug=False, host='0.0.0.0', port=5006)

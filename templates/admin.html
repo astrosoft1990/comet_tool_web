@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    <title>观测点管理</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+        .container { max-width: 980px; margin: 0 auto; padding: 24px 16px 40px; }
+        .header { color: white; margin-bottom: 20px; }
+        .header h1 { font-size: 2rem; margin-bottom: 8px; }
+        .header a { color: white; }
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 24px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+        }
+        .form-row { display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 12px; align-items: end; }
+        label { display: block; margin-bottom: 6px; color: #555; font-weight: 500; }
+        input {
+            width: 100%;
+            padding: 10px 12px;
+            border: 2px solid #e1e5e9;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+        input:focus { outline: none; border-color: #2a5298; }
+        .btn, .btn-secondary, .btn-danger {
+            border: none;
+            border-radius: 8px;
+            padding: 10px 16px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .btn { background: linear-gradient(135deg, #2a5298 0%, #1e3c72 100%); color: white; }
+        .btn-secondary { background: #eef2f7; color: #333; }
+        .btn-danger { background: #f8d7da; color: #721c24; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #e1e5e9; }
+        th { color: #2a5298; background: #f8f9fa; }
+        .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+        .order-note { color: #666; font-size: 14px; margin-bottom: 12px; }
+        .drag-handle { cursor: grab; color: #7a8699; user-select: none; letter-spacing: -1px; padding: 4px; }
+        tr.dragging { opacity: 0.45; }
+        tr.drag-over td { background: #eef3fb; }
+        .btn-secondary:disabled { opacity: 0.4; cursor: not-allowed; }
+        .message { margin-top: 12px; padding: 10px 12px; border-radius: 8px; display: none; }
+        .error { background: #f8d7da; color: #721c24; }
+        .success { background: #d4edda; color: #155724; }
+        @media (max-width: 720px) {
+            .form-row { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>观测点管理</h1>
+            <p><a href="/">返回计算工具</a></p>
+        </div>
+        <div class="card">
+            <form id="site-form">
+                <div class="form-row">
+                    <div>
+                        <label for="site-name">名称</label>
+                        <input id="site-name" name="name" required maxlength="40" placeholder="例如：通化">
+                    </div>
+                    <div>
+                        <label for="site-lon">经度</label>
+                        <input id="site-lon" name="lon" type="number" step="any" required placeholder="125.97">
+                    </div>
+                    <div>
+                        <label for="site-lat">纬度</label>
+                        <input id="site-lat" name="lat" type="number" step="any" required placeholder="41.753">
+                    </div>
+                    <div class="actions">
+                        <button class="btn" id="save-button" type="submit">添加</button>
+                        <button class="btn-secondary" id="cancel-button" type="button" hidden>取消</button>
+                    </div>
+                </div>
+            </form>
+            <div id="form-error" class="message error"></div>
+            <div id="form-success" class="message success"></div>
+        </div>
+        <div class="card">
+            <p class="order-note">拖动左侧把手，或使用上移、下移。计算页的搜索列表会按这个顺序显示。</p>
+            <table>
+                <thead>
+                    <tr><th></th><th>名称</th><th>经度</th><th>纬度</th><th></th></tr>
+                </thead>
+                <tbody id="site-rows"></tbody>
+            </table>
+        </div>
+    </div>
+    <script>
+        let editingId = null;
+        let currentSites = [];
+        let dragIndex = null;
+
+        function token() {
+            return document.querySelector('meta[name="csrf-token"]').content;
+        }
+
+        function showMessage(id, text) {
+            const errorBox = document.getElementById('form-error');
+            const successBox = document.getElementById('form-success');
+            errorBox.style.display = 'none';
+            successBox.style.display = 'none';
+            if (!text) return;
+            const box = document.getElementById(id);
+            box.textContent = text;
+            box.style.display = 'block';
+        }
+
+        function resetForm() {
+            editingId = null;
+            document.getElementById('site-form').reset();
+            document.getElementById('save-button').textContent = '添加';
+            document.getElementById('cancel-button').hidden = true;
+        }
+
+        async function request(url, options) {
+            const response = await fetch(url, options);
+            const result = await response.json();
+            if (!response.ok || !result.success) {
+                throw new Error(result.error || '操作失败');
+            }
+            return result;
+        }
+
+        function render(sites) {
+            currentSites = sites.slice();
+            const body = document.getElementById('site-rows');
+            body.innerHTML = '';
+            currentSites.forEach((site, index) => {
+                const row = document.createElement('tr');
+                row.innerHTML = '<td></td><td></td><td></td><td></td><td></td>';
+                const handle = document.createElement('span');
+                handle.className = 'drag-handle';
+                handle.textContent = '⋮⋮';
+                handle.title = '拖动排序';
+                handle.draggable = true;
+                handle.addEventListener('dragstart', (event) => {
+                    dragIndex = index;
+                    row.classList.add('dragging');
+                    event.dataTransfer.effectAllowed = 'move';
+                    event.dataTransfer.setData('text/plain', site.id);
+                });
+                handle.addEventListener('dragend', () => {
+                    dragIndex = null;
+                    row.classList.remove('dragging');
+                });
+                row.cells[0].appendChild(handle);
+                row.cells[1].textContent = site.name;
+                row.cells[2].textContent = site.lon;
+                row.cells[3].textContent = site.lat;
+                row.addEventListener('dragover', (event) => {
+                    event.preventDefault();
+                    row.classList.add('drag-over');
+                });
+                row.addEventListener('dragleave', () => row.classList.remove('drag-over'));
+                row.addEventListener('drop', (event) => {
+                    event.preventDefault();
+                    row.classList.remove('drag-over');
+                    if (dragIndex === null || dragIndex === index) return;
+                    moveSite(dragIndex, index);
+                });
+
+                const actions = document.createElement('div');
+                actions.className = 'actions';
+                const up = document.createElement('button');
+                up.type = 'button';
+                up.className = 'btn-secondary';
+                up.textContent = '上移';
+                up.disabled = index === 0;
+                up.addEventListener('click', () => moveSite(index, index - 1));
+                const down = document.createElement('button');
+                down.type = 'button';
+                down.className = 'btn-secondary';
+                down.textContent = '下移';
+                down.disabled = index === currentSites.length - 1;
+                down.addEventListener('click', () => moveSite(index, index + 1));
+                const edit = document.createElement('button');
+                edit.type = 'button';
+                edit.className = 'btn-secondary';
+                edit.textContent = '编辑';
+                edit.addEventListener('click', () => {
+                    editingId = site.id;
+                    document.getElementById('site-name').value = site.name;
+                    document.getElementById('site-lon').value = site.lon;
+                    document.getElementById('site-lat').value = site.lat;
+                    document.getElementById('save-button').textContent = '保存';
+                    document.getElementById('cancel-button').hidden = false;
+                    showMessage('', '');
+                });
+                const remove = document.createElement('button');
+                remove.type = 'button';
+                remove.className = 'btn-danger';
+                remove.textContent = '删除';
+                remove.addEventListener('click', async () => {
+                    if (!confirm('删除观测点「' + site.name + '」？')) return;
+                    try {
+                        await request('/api/admin/sites/' + encodeURIComponent(site.id), {
+                            method: 'DELETE',
+                            headers: { 'X-CSRF-Token': token() }
+                        });
+                        if (editingId === site.id) resetForm();
+                        showMessage('form-success', '已删除');
+                        await loadSites();
+                    } catch (error) {
+                        showMessage('form-error', error.message);
+                    }
+                });
+                actions.appendChild(up);
+                actions.appendChild(down);
+                actions.appendChild(edit);
+                actions.appendChild(remove);
+                row.cells[4].appendChild(actions);
+                body.appendChild(row);
+            });
+        }
+
+        async function moveSite(from, to) {
+            if (to < 0 || to >= currentSites.length || from === to) return;
+            const next = currentSites.slice();
+            const [item] = next.splice(from, 1);
+            next.splice(to, 0, item);
+            render(next);
+            try {
+                await request('/api/admin/sites/order', {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': token() },
+                    body: JSON.stringify({ ids: next.map(site => site.id) })
+                });
+            } catch (error) {
+                showMessage('form-error', error.message);
+                await loadSites();
+            }
+        }
+
+        async function loadSites() {
+            const result = await request('/api/sites');
+            render(result.data);
+        }
+
+        document.getElementById('cancel-button').addEventListener('click', () => {
+            resetForm();
+            showMessage('', '');
+        });
+
+        document.getElementById('site-form').addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const payload = {
+                name: document.getElementById('site-name').value.trim(),
+                lon: document.getElementById('site-lon').value,
+                lat: document.getElementById('site-lat').value
+            };
+            try {
+                if (editingId) {
+                    await request('/api/admin/sites/' + encodeURIComponent(editingId), {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': token() },
+                        body: JSON.stringify(payload)
+                    });
+                    showMessage('form-success', '已保存');
+                } else {
+                    await request('/api/admin/sites', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': token() },
+                        body: JSON.stringify(payload)
+                    });
+                    showMessage('form-success', '已添加');
+                }
+                resetForm();
+                await loadSites();
+            } catch (error) {
+                showMessage('form-error', error.message);
+            }
+        });
+
+        loadSites().catch(error => showMessage('form-error', error.message));
+    </script>
+</body>
+</html>

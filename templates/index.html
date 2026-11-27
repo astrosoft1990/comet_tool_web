@@ -41,6 +41,11 @@
             opacity: 0.9;
         }
 
+        .admin-link {
+            color: white;
+            font-size: 0.95rem;
+        }
+
         .main-content {
             background: white;
             border-radius: 15px;
@@ -51,12 +56,13 @@
         /* 标签页样式 */
         .tab-container {
             display: flex;
+            flex-wrap: wrap;
             background-color: #f8f9fa;
             border-bottom: 1px solid #e1e5e9;
         }
 
         .tab-button {
-            flex: 1;
+            flex: 1 1 140px;
             padding: 15px 20px;
             border: none;
             background: transparent;
@@ -349,6 +355,76 @@
             font-style: italic;
         }
 
+        .pccp-note {
+            background-color: #f8f9fa;
+            color: #555;
+            padding: 10px 14px;
+            border-radius: 6px;
+            margin-bottom: 16px;
+            font-size: 14px;
+            border-left: 4px solid #2a5298;
+            line-height: 1.5;
+        }
+
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.45);
+            z-index: 2000;
+            align-items: flex-start;
+            justify-content: center;
+            padding: 40px 16px;
+            overflow-y: auto;
+        }
+
+        .modal-overlay.open {
+            display: flex;
+        }
+
+        .modal-card {
+            background: white;
+            border-radius: 15px;
+            width: min(960px, 100%);
+            padding: 24px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+            position: relative;
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 10px;
+            right: 14px;
+            border: none;
+            background: transparent;
+            font-size: 28px;
+            line-height: 1;
+            cursor: pointer;
+            color: #666;
+        }
+
+        .modal-card h3 {
+            color: #2a5298;
+            margin-bottom: 8px;
+            padding-right: 32px;
+        }
+
+        .modal-subtitle {
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 16px;
+        }
+
+        .pccp-row-error {
+            color: #721c24;
+            background: #f8d7da;
+        }
+
+        #results-content,
+        #pccp-modal-results {
+            overflow-x: auto;
+        }
+
         @media (max-width: 768px) {
             .form-row,
             .form-row-3 {
@@ -374,20 +450,49 @@
             margin-bottom: 15px;
         }
 
-        .city-selector select {
+        .city-search {
+            position: relative;
+        }
+
+        .city-search input {
             width: 100%;
             padding: 10px 12px;
             border: 2px solid #e1e5e9;
             border-radius: 8px;
             font-size: 14px;
             background-color: white;
-            cursor: pointer;
             transition: border-color 0.3s ease;
         }
 
-        .city-selector select:focus {
+        .city-search input:focus {
             outline: none;
             border-color: #2a5298;
+        }
+
+        .city-suggestions {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: white;
+            border: 1px solid #e1e5e9;
+            border-top: none;
+            border-radius: 0 0 8px 8px;
+            max-height: 220px;
+            overflow-y: auto;
+            z-index: 1000;
+            display: none;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.08);
+        }
+
+        .city-suggestion {
+            padding: 10px 12px;
+            cursor: pointer;
+        }
+
+        .city-suggestion:hover,
+        .city-suggestion.active {
+            background-color: #f0f4fb;
         }
 
         .coordinates-display {
@@ -421,6 +526,9 @@
     <div class="container">
         <div class="header">
             <h1>🌟 彗星位置计算工具</h1>
+            {% if show_admin %}
+            <p><a class="admin-link" href="/admin">观测点管理</a></p>
+            {% endif %}
         </div>
 
         <div class="main-content">
@@ -430,6 +538,7 @@
                 <button class="tab-button" onclick="showTab('tab2')">🌅 日落日出时段定位</button>
                 <button class="tab-button" onclick="showTab('tab3')">✨ 最亮彗星</button>
                 <button class="tab-button" onclick="showTab('tab4')">🔍 整夜观测计划</button>
+                <button class="tab-button" onclick="showTab('tab5')">☄️ 待定彗星</button>
             </div>
 
             <!-- 标签页内容 -->
@@ -446,7 +555,10 @@
                     </div>
                     <div class="city-selector">
                         <label for="city_selector1">选择城市:</label>
-                        <select id="city_selector1"></select>
+                        <div class="city-search">
+                            <input type="text" id="city_selector1" placeholder="输入名称搜索，如：北京" autocomplete="off">
+                            <div class="city-suggestions" id="city_suggestions1"></div>
+                        </div>
                         <div class="coordinates-display" id="coordinates_display1">请选择城市或手动输入经纬度</div>
                     </div>
                     <div class="form-row">
@@ -493,7 +605,10 @@
                     </div>
                     <div class="city-selector">
                         <label for="city_selector2">选择城市:</label>
-                        <select id="city_selector2"></select>
+                        <div class="city-search">
+                            <input type="text" id="city_selector2" placeholder="输入名称搜索，如：北京" autocomplete="off">
+                            <div class="city-suggestions" id="city_suggestions2"></div>
+                        </div>
                         <div class="coordinates-display" id="coordinates_display2">请选择城市或手动输入经纬度</div>
                     </div>
                     <div class="form-row">
@@ -533,7 +648,10 @@
                 <form id="form3">
                     <div class="city-selector">
                         <label for="city_selector3">选择城市:</label>
-                        <select id="city_selector3"></select>
+                        <div class="city-search">
+                            <input type="text" id="city_selector3" placeholder="输入名称搜索，如：北京" autocomplete="off">
+                            <div class="city-suggestions" id="city_suggestions3"></div>
+                        </div>
                         <div class="coordinates-display" id="coordinates_display3">请选择城市或手动输入经纬度</div>
                     </div>
                     <div class="form-row">
@@ -566,7 +684,10 @@
                 <form id="form4">
                     <div class="city-selector">
                         <label for="city_selector4">选择城市:</label>
-                        <select id="city_selector4"></select>
+                        <div class="city-search">
+                            <input type="text" id="city_selector4" placeholder="输入名称搜索，如：北京" autocomplete="off">
+                            <div class="city-suggestions" id="city_suggestions4"></div>
+                        </div>
                         <div class="coordinates-display" id="coordinates_display4">请选择城市或手动输入经纬度</div>
                     </div>
                     <div class="form-row">
@@ -596,6 +717,41 @@
                     <button type="submit" class="btn">搜索彗星</button>
                 </form>
             </div>
+
+            <!-- 功能5：待定彗星 -->
+            <div id="tab5" class="tab-content">
+                <h3 class="tab-title">☄️ 待定彗星</h3>
+                <p class="pccp-note">
+                    名单来自小行星中心 Possible Comet Confirmation Page。
+                    表格给出所选时刻的高度角、方位角、视星等和赤经赤纬。
+                    点击某一行，可按时间序列继续定位这颗待定彗星。
+                </p>
+                <form id="form5">
+                    <div class="city-selector">
+                        <label for="city_selector5">选择城市:</label>
+                        <div class="city-search">
+                            <input type="text" id="city_selector5" placeholder="输入名称搜索，如：北京" autocomplete="off">
+                            <div class="city-suggestions" id="city_suggestions5"></div>
+                        </div>
+                        <div class="coordinates-display" id="coordinates_display5">请选择城市或手动输入经纬度</div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="lon5">经度:</label>
+                            <input type="number" id="lon5" name="lon" step="any" placeholder="116.391" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="lat5">纬度:</label>
+                            <input type="number" id="lat5" name="lat" step="any" placeholder="39.904" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="time5">时间 (YYYYMMDDHH，北京时间):</label>
+                        <input type="text" id="time5" name="time" placeholder="如: 2026112620 (晚8点)" required>
+                    </div>
+                    <button type="submit" class="btn">查询待定彗星</button>
+                </form>
+            </div>
         </div>
 
         <!-- 结果显示区域 -->
@@ -613,51 +769,53 @@
         </div>
     </div>
 
+    <div id="pccp-modal" class="modal-overlay">
+        <div class="modal-card">
+            <button type="button" class="modal-close" onclick="closePccpModal()" aria-label="关闭">&times;</button>
+            <h3 id="pccp-modal-title">时间定位</h3>
+            <p class="modal-subtitle">按所选时间和地点，计算这颗待定彗星的高度角、方位角、视星等和赤经赤纬。</p>
+            <form id="form-pccp-detail">
+                <input type="hidden" id="pccp_designation" name="designation">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="pccp_lon">经度:</label>
+                        <input type="number" id="pccp_lon" name="lon" step="any" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="pccp_lat">纬度:</label>
+                        <input type="number" id="pccp_lat" name="lat" step="any" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="pccp_start">开始时间 (YYYYMMDDHH):</label>
+                        <input type="text" id="pccp_start" name="start_time" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="pccp_steps">时间步数:</label>
+                        <input type="number" id="pccp_steps" name="time_steps" value="10" min="1" max="100">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="pccp_interval">时间间隔:</label>
+                    <select id="pccp_interval" name="is_hour">
+                        <option value="true">每小时</option>
+                        <option value="false">每天</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn">计算彗星位置</button>
+            </form>
+            <div id="pccp-modal-loading" class="loading">
+                <span class="loading-spinner"></span>正在计算中，请稍候...
+            </div>
+            <div id="pccp-modal-error" class="error"></div>
+            <div id="pccp-modal-results" style="margin-top: 16px;"></div>
+        </div>
+    </div>
+
     <script>
         // 中国主要城市经纬度数据（按拼音排序）
-        const chineseCities = {
-            '': { name: '请选择城市', lon: '', lat: '' },
-            'beijing': { name: '通化', lon: 125.97, lat: 41.753 },
-            'beijing': { name: '北京', lon: 116.391, lat: 39.904 },
-            'changchun': { name: '长春', lon: 125.3245, lat: 43.886 },
-            'changsha': { name: '长沙', lon: 112.982, lat: 28.194 },
-            'chengdu': { name: '成都', lon: 104.066, lat: 30.572 },
-            'chongqing': { name: '重庆', lon: 106.504, lat: 29.533 },
-            'dalian': { name: '大连', lon: 121.618, lat: 38.914 },
-            'fuzhou': { name: '福州', lon: 119.306, lat: 26.075 },
-            'guangzhou': { name: '广州', lon: 113.264, lat: 23.129 },
-            'guiyang': { name: '贵阳', lon: 106.713, lat: 26.578 },
-            'haikou': { name: '海口', lon: 110.35, lat: 20.02 },
-            'hangzhou': { name: '杭州', lon: 120.153, lat: 30.287 },
-            'harbin': { name: '哈尔滨', lon: 126.642, lat: 45.756 },
-            'hefei': { name: '合肥', lon: 117.283, lat: 31.861 },
-            'hohhot': { name: '呼和浩特', lon: 111.670, lat: 40.818 },
-            'jinan': { name: '济南', lon: 117.000, lat: 36.675 },
-            'kunming': { name: '昆明', lon: 102.712, lat: 25.040 },
-            'lanzhou': { name: '兰州', lon: 103.823, lat: 36.058 },
-            'lhasa': { name: '拉萨', lon: 91.132, lat: 29.660 },
-            'nanchang': { name: '南昌', lon: 115.892, lat: 28.676 },
-            'nanjing': { name: '南京', lon: 118.796, lat: 32.060 },
-            'nanning': { name: '南宁', lon: 108.320, lat: 22.824 },
-            'qingdao': { name: '青岛', lon: 120.355, lat: 36.083 },
-            'qupaixingdaocheng': { name: '趣拍星稻城', lon: 100.2267, lat: 29.0117 },
-            'qupaixingxibanya': { name: '趣拍星西班牙', lon: -2.6436, lat: 37.7397 },
-            'sanya': { name: '三亚', lon: 109.508, lat: 18.247 },
-            'shanghai': { name: '上海', lon: 121.473, lat: 31.230 },
-            'shenyang': { name: '沈阳', lon: 123.429, lat: 41.796 },
-            'shenzhen': { name: '深圳', lon: 114.057, lat: 22.543 },
-            'shijiazhuang': { name: '石家庄', lon: 114.502, lat: 38.045 },
-            'suzhou': { name: '苏州', lon: 120.619, lat: 31.299 },
-            'taiyuan': { name: '太原', lon: 112.549, lat: 37.857 },
-            'tianjin': { name: '天津', lon: 117.190, lat: 39.125 },
-            'urumqi': { name: '乌鲁木齐', lon: 87.617, lat: 43.792 },
-            'wuhan': { name: '武汉', lon: 114.298, lat: 30.584 },
-            'xiamen': { name: '厦门', lon: 118.110, lat: 24.490 },
-            'xian': { name: '西安', lon: 108.940, lat: 34.341 },
-            'xining': { name: '西宁', lon: 101.778, lat: 36.623 },
-            'yinchuan': { name: '银川', lon: 106.278, lat: 38.466 },
-            'zhengzhou': { name: '郑州', lon: 113.625, lat: 34.746 }
-        };
+        let observationSites = [];
 
         // 生成默认时间（当天晚上8点）
         function getDefaultDateTime() {
@@ -996,6 +1154,7 @@
             // 如果结果包含彗星名称列，显示点击提示
             const clickHint = document.getElementById('click-hint');
             if (hasComets) {
+                clickHint.textContent = '💡 提示：点击表格中的任意行可以查看该彗星在BAA网站的观测图片';
                 clickHint.style.display = 'block';
             } else {
                 clickHint.style.display = 'none';
@@ -1046,7 +1205,16 @@
                 'cloud_ec': 'EC云量(%)',
                 'cloud_gfs': 'GFS云量(%)',
                 'cloud_jma': 'JMA云量(%)',
-                'transit_time': '过中天时间'
+                'transit_time': '过中天时间',
+                'designation': '临时编号',
+                'score': '评分',
+                'discovery': '发现日期',
+                'catalog_v': '公布星等',
+                'nobs': '观测数',
+                'arc': '弧长(天)',
+                'H': 'H',
+                'not_seen': '未观测(天)',
+                'updated': '更新时间'
             };
             return headerMap[header] || header;
         }
@@ -1148,31 +1316,126 @@
         }
 
         // 城市选择功能
-        function setupCitySelector(selectorId, lonInputId, latInputId, displayId) {
-            const selector = document.getElementById(selectorId);
+        async function loadObservationSites() {
+            try {
+                const response = await fetch('/api/sites');
+                const result = await response.json();
+                if (!result.success) {
+                    throw new Error(result.error || '加载观测点失败');
+                }
+                observationSites = result.data || [];
+                document.querySelectorAll('.city-search input').forEach(input => {
+                    if (document.activeElement === input) {
+                        input.dispatchEvent(new Event('focus'));
+                    }
+                });
+            } catch (error) {
+                document.querySelectorAll('[id^="coordinates_display"]').forEach(display => {
+                    display.textContent = '观测点列表加载失败，可手动输入经纬度';
+                });
+            }
+        }
+
+        function setupCitySelector(inputId, suggestionsId, lonInputId, latInputId, displayId) {
+            const input = document.getElementById(inputId);
+            const suggestions = document.getElementById(suggestionsId);
             const lonInput = document.getElementById(lonInputId);
             const latInput = document.getElementById(latInputId);
             const display = document.getElementById(displayId);
-            
-            // 填充城市选项
-            Object.entries(chineseCities).forEach(([key, city]) => {
-                const option = document.createElement('option');
-                option.value = key;
-                option.textContent = city.name;
-                selector.appendChild(option);
+            let activeIndex = -1;
+
+            function matchingSites(query) {
+                const keyword = query.trim().toLowerCase();
+                if (!keyword) {
+                    return observationSites;
+                }
+                return observationSites.filter(site => site.name.toLowerCase().includes(keyword));
+            }
+
+            function choose(site) {
+                input.value = site.name;
+                input.dataset.siteId = site.id;
+                lonInput.value = site.lon;
+                latInput.value = site.lat;
+                display.textContent = `经度: ${site.lon}°, 纬度: ${site.lat}°`;
+                suggestions.style.display = 'none';
+                activeIndex = -1;
+            }
+
+            function renderSuggestions() {
+                const sites = matchingSites(input.value);
+                suggestions.innerHTML = '';
+                activeIndex = -1;
+                if (!sites.length) {
+                    suggestions.style.display = 'none';
+                    return;
+                }
+                sites.forEach(site => {
+                    const item = document.createElement('div');
+                    item.className = 'city-suggestion';
+                    item.textContent = site.name;
+                    item.addEventListener('mousedown', function(event) {
+                        event.preventDefault();
+                        choose(site);
+                    });
+                    suggestions.appendChild(item);
+                });
+                suggestions.style.display = 'block';
+            }
+
+            function highlight() {
+                const items = suggestions.querySelectorAll('.city-suggestion');
+                items.forEach((item, index) => {
+                    item.classList.toggle('active', index === activeIndex);
+                    if (index === activeIndex) {
+                        item.scrollIntoView({ block: 'nearest' });
+                    }
+                });
+            }
+
+            input.addEventListener('focus', renderSuggestions);
+            input.addEventListener('input', function() {
+                delete input.dataset.siteId;
+                renderSuggestions();
             });
-            
-            // 监听选择变化
-            selector.addEventListener('change', function() {
-                const selectedCity = chineseCities[this.value];
-                if (selectedCity && this.value !== '') {
-                    lonInput.value = selectedCity.lon;
-                    latInput.value = selectedCity.lat;
-                    display.textContent = `经度: ${selectedCity.lon}°, 纬度: ${selectedCity.lat}°`;
-                } else {
-                    lonInput.value = '';
-                    latInput.value = '';
-                    display.textContent = '请选择城市或手动输入经纬度';
+            input.addEventListener('keydown', function(event) {
+                const items = [...suggestions.querySelectorAll('.city-suggestion')];
+                if (suggestions.style.display === 'none' || !items.length) {
+                    return;
+                }
+                if (event.key === 'ArrowDown') {
+                    event.preventDefault();
+                    activeIndex = Math.min(items.length - 1, activeIndex + 1);
+                    highlight();
+                } else if (event.key === 'ArrowUp') {
+                    event.preventDefault();
+                    activeIndex = Math.max(0, activeIndex - 1);
+                    highlight();
+                } else if (event.key === 'Enter') {
+                    const selected = observationSites.find(site => site.id === input.dataset.siteId);
+                    if (selected && selected.name === input.value.trim()) {
+                        suggestions.style.display = 'none';
+                        return;
+                    }
+                    event.preventDefault();
+                    const index = activeIndex >= 0 ? activeIndex : 0;
+                    const site = matchingSites(input.value)[index];
+                    if (site) {
+                        choose(site);
+                    }
+                } else if (event.key === 'Escape') {
+                    suggestions.style.display = 'none';
+                }
+            });
+            input.addEventListener('blur', function() {
+                const exact = observationSites.filter(site => site.name === input.value.trim());
+                if (exact.length === 1 && input.dataset.siteId !== exact[0].id) {
+                    choose(exact[0]);
+                }
+            });
+            document.addEventListener('click', function(event) {
+                if (!input.contains(event.target) && !suggestions.contains(event.target)) {
+                    suggestions.style.display = 'none';
                 }
             });
         }
@@ -1215,6 +1478,9 @@
             
             // 标签页4：时段彗星搜索
             document.getElementById('time4').value = defaultDate;
+
+            // 标签页5：待定彗星
+            document.getElementById('time5').value = defaultDateTime;
         }
 
         // 初始化
@@ -1224,16 +1490,19 @@
             setupCometSearch('comet_name2', 'suggestions2');
             
             // 设置城市选择器
-            setupCitySelector('city_selector1', 'lon1', 'lat1', 'coordinates_display1');
-            setupCitySelector('city_selector2', 'lon2', 'lat2', 'coordinates_display2');
-            setupCitySelector('city_selector3', 'lon3', 'lat3', 'coordinates_display3');
-            setupCitySelector('city_selector4', 'lon4', 'lat4', 'coordinates_display4');
+            setupCitySelector('city_selector1', 'city_suggestions1', 'lon1', 'lat1', 'coordinates_display1');
+            setupCitySelector('city_selector2', 'city_suggestions2', 'lon2', 'lat2', 'coordinates_display2');
+            setupCitySelector('city_selector3', 'city_suggestions3', 'lon3', 'lat3', 'coordinates_display3');
+            setupCitySelector('city_selector4', 'city_suggestions4', 'lon4', 'lat4', 'coordinates_display4');
+            setupCitySelector('city_selector5', 'city_suggestions5', 'lon5', 'lat5', 'coordinates_display5');
             
             // 设置经纬度显示
             setupCoordinateDisplay('lon1', 'lat1', 'coordinates_display1');
             setupCoordinateDisplay('lon2', 'lat2', 'coordinates_display2');
             setupCoordinateDisplay('lon3', 'lat3', 'coordinates_display3');
             setupCoordinateDisplay('lon4', 'lat4', 'coordinates_display4');
+            setupCoordinateDisplay('lon5', 'lat5', 'coordinates_display5');
+            loadObservationSites();
             
             // 设置默认时间值
             setDefaultTimeValues();
@@ -1243,7 +1512,201 @@
             handleFormSubmit('form2', '/api/comet-location-by-sunset');
             handleFormSubmit('form3', '/api/brightest-comets-by-time');
             handleFormSubmit('form4', '/api/brightest-comets-by-timerange');
+            setupPccp();
         });
+
+        const pccpColumns = ['time', 'designation', 'alt', 'az', 'mag', 'ra', 'dec', 'catalog_v', 'score', 'discovery', 'nobs', 'arc', 'H', 'not_seen', 'updated'];
+
+        function formatPccpValue(header, value) {
+            if (value === null || value === undefined || value === '') {
+                return '—';
+            }
+            if (header === 'alt' || header === 'az' || header === 'arc' || header === 'not_seen') {
+                return parseFloat(value).toFixed(2);
+            }
+            if (header === 'mag' || header === 'catalog_v' || header === 'H') {
+                return parseFloat(value).toFixed(1);
+            }
+            return value;
+        }
+
+        function displayPccpResults(data) {
+            const resultsDiv = document.getElementById('results');
+            const resultsContent = document.getElementById('results-content');
+            const clickHint = document.getElementById('click-hint');
+
+            if (!data || data.length === 0) {
+                resultsContent.innerHTML = '<p>当前没有待定彗星。</p>';
+                clickHint.style.display = 'none';
+                resultsDiv.style.display = 'block';
+                return;
+            }
+
+            const table = document.createElement('table');
+            table.className = 'results-table';
+            const headerRow = table.insertRow();
+            pccpColumns.forEach(header => {
+                const th = document.createElement('th');
+                th.textContent = getHeaderName(header);
+                headerRow.appendChild(th);
+            });
+
+            data.forEach(item => {
+                const row = table.insertRow();
+                if (item.error) {
+                    row.className = 'pccp-row-error';
+                    row.title = item.error;
+                } else {
+                    row.style.cursor = 'pointer';
+                    row.title = '点击按时间定位 ' + item.designation;
+                    row.addEventListener('click', function() {
+                        openPccpModal(item);
+                    });
+                }
+                pccpColumns.forEach(header => {
+                    const cell = row.insertCell();
+                    if (item.error && header === 'updated') {
+                        cell.textContent = item.error;
+                    } else {
+                        cell.textContent = formatPccpValue(header, item[header]);
+                    }
+                });
+            });
+
+            resultsContent.innerHTML = '';
+            resultsContent.appendChild(table);
+            clickHint.textContent = '💡 提示：点击表格中的某一行，弹出窗口按时间定位该待定彗星';
+            clickHint.style.display = 'block';
+            resultsDiv.style.display = 'block';
+        }
+
+        function openPccpModal(item) {
+            document.getElementById('pccp-modal-title').textContent = '时间定位 · ' + item.designation;
+            document.getElementById('pccp_designation').value = item.designation;
+            document.getElementById('pccp_lon').value = document.getElementById('lon5').value;
+            document.getElementById('pccp_lat').value = document.getElementById('lat5').value;
+            document.getElementById('pccp_start').value = document.getElementById('time5').value.replace(/\D/g, '').slice(0, 10);
+            document.getElementById('pccp-modal-error').style.display = 'none';
+            document.getElementById('pccp-modal-results').innerHTML = '';
+            document.getElementById('pccp-modal').classList.add('open');
+        }
+
+        function closePccpModal() {
+            document.getElementById('pccp-modal').classList.remove('open');
+        }
+
+        function renderDetailTable(data, container) {
+            if (!data || data.length === 0) {
+                container.innerHTML = '<p>未找到符合条件的数据。</p>';
+                return;
+            }
+            const headers = Object.keys(data[0]).filter(key => key !== 'designation');
+            const table = document.createElement('table');
+            table.className = 'results-table';
+            const headerRow = table.insertRow();
+            headers.forEach(header => {
+                const th = document.createElement('th');
+                th.textContent = getHeaderName(header);
+                headerRow.appendChild(th);
+            });
+            data.forEach(item => {
+                const row = table.insertRow();
+                headers.forEach(header => {
+                    const cell = row.insertCell();
+                    cell.textContent = formatCellValue(header, item[header]);
+                    if (header === 'transit_time' && (item[header] === '无法计算' || item[header] === '计算失败')) {
+                        cell.className = 'transit-time-error';
+                    }
+                });
+            });
+            container.innerHTML = '';
+            container.appendChild(table);
+        }
+
+        function setupPccp() {
+            const form = document.getElementById('form5');
+            form.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const data = {
+                    lon: parseFloat(document.getElementById('lon5').value),
+                    lat: parseFloat(document.getElementById('lat5').value),
+                    time: document.getElementById('time5').value.trim()
+                };
+                showLoading();
+                hideMessages();
+                const loading = document.getElementById('loading');
+                const previousLoading = loading.innerHTML;
+                loading.innerHTML = '<span class="loading-spinner"></span>正在获取待定彗星并计算位置，请稍候...';
+                try {
+                    const response = await fetch('/api/pccp-at-time', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(data)
+                    });
+                    const result = await response.json();
+                    if (result.success) {
+                        displayPccpResults(result.data);
+                        showSuccess('查询完成！点击一行可继续按时间定位。');
+                    } else {
+                        showError(result.error || '查询失败');
+                    }
+                } catch (error) {
+                    showError('网络错误: ' + error.message);
+                } finally {
+                    loading.innerHTML = previousLoading;
+                    hideLoading();
+                }
+            });
+
+            document.getElementById('form-pccp-detail').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const formData = new FormData(e.target);
+                const data = {
+                    designation: formData.get('designation'),
+                    lon: parseFloat(formData.get('lon')),
+                    lat: parseFloat(formData.get('lat')),
+                    start_time: String(formData.get('start_time')).trim(),
+                    time_steps: parseInt(formData.get('time_steps'), 10) || 10,
+                    is_hour: formData.get('is_hour') === 'true'
+                };
+                const loading = document.getElementById('pccp-modal-loading');
+                const errorBox = document.getElementById('pccp-modal-error');
+                const resultsBox = document.getElementById('pccp-modal-results');
+                loading.style.display = 'block';
+                errorBox.style.display = 'none';
+                resultsBox.innerHTML = '';
+                try {
+                    const response = await fetch('/api/pccp-location-by-time', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(data)
+                    });
+                    const result = await response.json();
+                    if (result.success) {
+                        renderDetailTable(result.data, resultsBox);
+                    } else {
+                        errorBox.textContent = result.error || '计算失败';
+                        errorBox.style.display = 'block';
+                    }
+                } catch (error) {
+                    errorBox.textContent = '网络错误: ' + error.message;
+                    errorBox.style.display = 'block';
+                } finally {
+                    loading.style.display = 'none';
+                }
+            });
+
+            document.getElementById('pccp-modal').addEventListener('click', function(e) {
+                if (e.target === this) {
+                    closePccpModal();
+                }
+            });
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape') {
+                    closePccpModal();
+                }
+            });
+        }
     </script>
 </body>
 </html>

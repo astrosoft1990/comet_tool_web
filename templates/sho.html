@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PixInsight SHO 与伪哈勃色后期对照流程</title>
+<title>PixInsight SHO、伪哈勃色与双窄带 HO/SO 后期对照流程</title>
 <style>
   :root {
     --bg: #f4f1ea;
@@ -315,19 +315,20 @@
 <body>
 <div class="wrap">
 <header class="hero">
-  <h1>PixInsight SHO 与伪哈勃色后期对照流程</h1>
-  <p class="lead">从两支 B 站教学视频的自动字幕整出的可照做流程：氪化金黑白相机 SHO、彩色相机 HO+SO 双窄带，以及 Linea松果 Seestar S30 Pro 伪哈勃色。两套路线不要混用。本页可离线打开；勾选进度会记在本机浏览器里。</p>
+  <h1>PixInsight SHO、伪哈勃色与双窄带 HO/SO 后期对照流程</h1>
+  <p class="lead">从三支 B 站教学视频的自动字幕整出的可照做流程：氪化金黑白相机 SHO 与彩色相机 HO+SO 双窄带、Linea松果 Seestar S30 Pro 伪哈勃色速通，以及他稍后另发的《PixInsight双窄带HO/SO合成SHO教程》（2026-11-24，21:21）。三套路线不要混用。本页可离线打开；勾选进度会记在本机浏览器里。</p>
   <div class="toolbar">
     <button type="button" id="btn-all">展开全部便于打印</button>
     <button type="button" id="btn-clear">清除勾选</button>
     <a class="ghost-link" href="https://www.bilibili.com/video/BV1vD2CBcEg8/" target="_blank" rel="noopener">打开视频 1</a>
     <a class="ghost-link" href="https://www.bilibili.com/video/BV1tfw4zyEDk/" target="_blank" rel="noopener">打开视频 2</a>
+    <a class="ghost-link" href="https://www.bilibili.com/video/BV1FQyZzfEoj/" target="_blank" rel="noopener">打开视频 3</a>
   </div>
 </header>
 
 <div class="callout warning">
   <strong>关于此页来源</strong>
-  步骤全部来自 B 站自动生成字幕（非内置字幕）。明显误听已按 PixInsight 习惯改正，如 PIKINSIDE→PixInsight、流通道→硫（SII）、反卷机→反卷积、去腥→去星。工具名、参数或公式仍不肯定的，页面标为「字幕疑似」，请点时间码回看画面，不要盲目套用。
+  步骤全部来自 B 站自动生成字幕（非内置字幕）。明显误听已按 PixInsight 习惯改正，如 PIKINSIDE→PixInsight、流通道→硫（SII）、反卷机→反卷积、去腥→去星；视频 3 里还有 PIXINGS / pixing site→PixInsight、serial / cereal→Siril、追口 / 锥口→Draco、SOO / SEO→SO、four x / FOREX→Foraxx。工具名、参数或公式仍不肯定的，页面标为「字幕疑似」，请点时间码回看画面，不要盲目套用。
 </div>
 
 <div class="cards">
@@ -339,12 +340,17 @@
     <h2><span class="n">2</span>Linea松果《零基础天文后期教程八》Pixinsight伪哈勃色全流程速通</h2>
     <p>bilibili.com · 31:21 · Seestar S30 Pro 双窄带 玫瑰星云</p>
   </a>
+  <a class="card" href="https://www.bilibili.com/video/BV1FQyZzfEoj/" target="_blank" rel="noopener">
+    <h2><span class="n">3</span>Linea松果《PixInsight双窄带HO/SO合成SHO教程》</h2>
+    <p>bilibili.com · 2026-11-24 · 21:21 · Draco 已叠加的 HO + SO</p>
+  </a>
 </div>
-<p class="hint">上方分页切换视频。视频 1 再分 P1 黑白相机与 P2 彩色相机，两条线在拆通道之前不一样，得到 SHO 三通道之后才归并。时间码可点击，会跳到对应视频片段。</p>
+<p class="hint">上方分页切换视频。视频 1 再分 P1 黑白相机与 P2 彩色相机，两条线在拆通道之前不一样，得到 SHO 三通道之后才归并。视频 2 是伪哈勃色速通，视频 3 是已叠加的 HO、SO 合成 SHO 哈勃色盘，不要和视频 2 或视频 1 混用。时间码可点击，会跳到对应视频片段。</p>
 
 <div class="tabs" role="tablist" aria-label="选择教程">
   <button class="tab" type="button" role="tab" id="tab-v1" aria-selected="true" data-pane="v1">视频 1　氪化金 SHO</button>
   <button class="tab" type="button" role="tab" id="tab-v2" aria-selected="false" data-pane="v2">视频 2　Linea松果 伪哈勃色</button>
+  <button class="tab" type="button" role="tab" id="tab-v3" aria-selected="false" data-pane="v3">视频 3　Linea松果 HO/SO 合成 SHO</button>
 </div>
 <div id="pane-v1" class="pane">
 
@@ -610,9 +616,181 @@
 </section>
 </div>
 
-<section class="block" id="flags">
+<div id="pane-v3" class="pane hidden">
+
+<section class="block" id="v3-intro">
+  <h2>视频 3 适用材料与本集范围</h2>
+  <dl class="props">
+    <dt>主讲</dt><dd>Linea松果</dd>
+    <dt>视频</dt><dd><a href="https://www.bilibili.com/video/BV1FQyZzfEoj/" target="_blank" rel="noopener">BV1FQyZzfEoj</a> · 2026-11-24 · 21:21 · 单集</dd>
+    <dt>设备与素材</dt><dd>本集样例是 Draco（字幕「追口 / 锥口」）已叠加好的一张 HO、一张 SO。HO 为官方在三级光害区所拍；SO 为主讲在四级区拍了约三小时，并模仿官方构图。也适用于 Seestar S50 Pro、其他智能望远镜外置滤镜，以及传统设备拍的双窄带 HO / SO。</dd>
+    <dt>本集目标</dt><dd>把 HO 和 SO 合成为片头那种 SHO 色盘。主讲说本片主要从调色角度演示，细节、锐化和色块没有多做。</dd>
+    <dt>配套资源</dt><dd>视频简介「有用的学习资料」：<a href="https://pan.quark.cn/s/e145c44c1edb" target="_blank" rel="noopener">夸克网盘</a>（提取码 fJSL）、<a href="https://pan.baidu.com/s/1uC502XFwb0GjleYVPUIB5g?pwd=1111" target="_blank" rel="noopener">百度网盘</a>（提取码 1111）。片中说工作流图标、追口 HO/SO 的 SPCC 滤镜参数，以及「松果场旋」、贴星用的贴心脚本，都在他「老地方」免费提供。</dd>
+  </dl>
+  <div class="callout info">
+    <strong>这集不要和另外两套流程混用</strong>
+    本集不是先前那集用 SPCC 窄带模式再转 HOO 伪哈勃色的速通，也不是用 ChannelCombination 把 S/H/O 三个单通道按 R=S、G=H、B=O 合并。这里是两张双窄带图（HO 与 SO）在还没拉伸时，用 Perfect Palette Picker 生成 SHO，再用 Foraxx 色盘做混合来纠正发紫、发绿。后面的分色调整可以按喜好改，主讲强调窄带调色没有绝对科学的对错。
+  </div>
+  <p>片中还建议：低光害区把 SO 拍到大约 HO 的两倍时间，高光害区约四倍，否则去星之后两张信噪比差会很明显。若两次拍摄的朝向或场旋对不齐，主讲做了名为「松果场旋」的小工具，用来算两次之间的场旋差，方便之后构图。</p>
+</section>
+
+<section class="block" id="v3-flow">
+  <h2>视频 3 流程图：HO / SO 合成 SHO</h2>
+  <p class="caption">按本集实际操作顺序。虚线是可选或备选路径。</p>
+  <div class="flow">
+    <div class="node start">已叠加的 HO 与 SO</div><div class="edge"></div>
+    <div class="node">导入 PI，STF 预览，改名 HO</div><div class="edge"></div>
+    <div class="node">StarAlignment<small>SO 对齐到 HO；关掉 Generate drizzle data</small></div><div class="edge"></div>
+    <div class="node">DynamicCrop 裁公共区域<small>蓝三角先给 HO，再对勾裁 SO；改名 SO</small></div><div class="edge"></div>
+    <div class="node">ABE 自动背景提取<small>两张都做；可拖工作流图标</small></div><div class="edge"></div>
+    <div class="node decision">用 SPCC 还是 BN + CC？</div>
+    <div class="split">
+      <div class="col">
+        <div class="elabel dash">工作流里有追口滤镜参数</div>
+        <div class="edge"></div>
+        <div class="node">SPCC<small>解析不成功则改 BN + CC</small></div>
+      </div>
+      <div class="col">
+        <div class="elabel">本集演示</div>
+        <div class="edge"></div>
+        <div class="node">BN + CC<small>选中性偏黑背景；偏色不重也可不做</small></div>
+      </div>
+    </div>
+    <div class="edge"></div>
+    <div class="node">勾上 RGB 锁再 STF</div><div class="edge"></div>
+    <div class="node">BXT 反卷积<small>HO、SO 都做</small></div><div class="edge"></div>
+    <div class="node">NXT 降噪<small>本集先降噪再去星</small></div><div class="edge"></div>
+    <div class="node">SXT 去星<small>保存 HO 星点；SO 只去星</small></div><div class="edge"></div>
+    <div class="node">Perfect Palette Picker<small>勾选 linear input data；生成 SHO 与 Foraxx</small></div><div class="edge"></div>
+    <div class="node">Image Blend<small>底图 SHO，混合 Foraxx；Overlay / Soft Light / Hard Light</small></div><div class="edge"></div>
+    <div class="node">复制一张，曲线拉高饱和度<small>只作观察层，看颜色分布</small></div><div class="edge"></div>
+    <div class="node">RangeSelection → BG 蒙版<small>先压背景偏色</small></div><div class="edge"></div>
+    <div class="node">Selective Color Correction<small>蓝、红、绿、青、紫、黄分色调整</small></div><div class="edge"></div>
+    <div class="node decision">要和其他调法再混合吗？</div>
+    <div class="split">
+      <div class="col">
+        <div class="elabel dash">可选</div>
+        <div class="edge"></div>
+        <div class="node">观察层再调曲线<small>或 Image Blend + Soft Light</small></div>
+      </div>
+      <div class="col">
+        <div class="elabel">继续合星</div>
+        <div class="edge"></div>
+        <div class="node" style="visibility:hidden;border:0;box-shadow:none;background:transparent">占位</div>
+      </div>
+    </div>
+    <div class="edge"></div>
+    <div class="node">NB to RGB Star Combination<small>HO 星点；绿通道混合约 0.4</small></div><div class="edge"></div>
+    <div class="node">曲线提高星点饱和度<small>星云改名 starless，可略加对比</small></div><div class="edge"></div>
+    <div class="node">可选 SCNR 去绿<small>本例 0.3，不要去太狠</small></div><div class="edge"></div>
+    <div class="node">Toolbox Combine Images<small>starless + stars，默认 Screen</small></div><div class="edge"></div>
+    <div class="node end">成片<small>本集不做锐化与去色块</small></div>
+  </div>
+</section>
+
+<section class="block" id="v3-prep">
+  <h2>一、打开素材、对齐与裁切</h2>
+  <p class="caption">先让 HO 和 SO 叠在同一构图上，并裁掉对不齐的黑边。活跃图像、点击项与参数都按视频口述。</p>
+  <table class="steps">
+    <thead><tr><th></th><th>步骤</th><th></th><th>做什么</th><th>为何</th><th>时间</th></tr></thead>
+    <tbody>
+      <tr data-key="hoso-1"><td class="check"><input type="checkbox"></td><td class="n">1</td><td class="tag"><span class="badge must">必做</span></td><td>把已叠加好的 HO 和 SO 拖进 PixInsight。本集样例：一张是官方在三级光害区拍的 HO，一张是主讲在四级区拍了约三小时的 SO。两张都做一次 STF 预拉伸，先看信噪比和构图。</td><td class="why">确认两张都能看见，并比较重叠情况</td><td class="t"><a href="https://www.bilibili.com/video/BV1FQyZzfEoj/?t=47" target="_blank" rel="noopener">00:47</a></td></tr>
+      <tr data-key="hoso-2"><td class="check"><input type="checkbox"></td><td class="n">2</td><td class="tag"><span class="badge opt">可选</span></td><td>本集两张图左右朝向相反，场旋也有一点差别（主讲没有官方拍摄计划，只按中心点大概构图）。若要更准确控制多次拍摄的场旋，可用他做的「松果场旋」，在简介网盘「老地方」免费提供。</td><td class="why">不同次拍摄的角度往往对不齐</td><td class="t"><a href="https://www.bilibili.com/video/BV1FQyZzfEoj/?t=65" target="_blank" rel="noopener">01:05</a></td></tr>
+      <tr data-key="hoso-3"><td class="check"><input type="checkbox"></td><td class="n">3</td><td class="tag"><span class="badge must">必做</span></td><td>先把左边这张改名为 HO。打开 StarAlignment，把 HO 拖到 Reference image。取消下面的 <span class="suspect">Generate drizzle data</span>（字幕「general zl data」），其余用默认。把小蓝三角拖到 SO 上，让 SO 对齐到 HO。</td><td class="why">两张图的星点位置和角度还没对齐</td><td class="t"><a href="https://www.bilibili.com/video/BV1FQyZzfEoj/?t=102" target="_blank" rel="noopener">01:42</a></td></tr>
+      <tr data-key="hoso-4"><td class="check"><input type="checkbox"></td><td class="n">4</td><td class="tag"><span class="badge must">必做</span></td><td>对齐后若边缘出现旋转造成的黑边，打开 DynamicCrop。先左键点对齐后的图，让它变成蓝框，再打开工具。用鼠标中键滚轮放大，把灰色选框各边缩小；到画面边缘时指针会变成旋转，可一边旋转一边看，灰框不要超出有图像信息的范围。尽量多留内容。</td><td class="why">不能带着边缘黑边往下做</td><td class="t"><a href="https://www.bilibili.com/video/BV1FQyZzfEoj/?t=143" target="_blank" rel="noopener">02:23</a></td></tr>
+      <tr data-key="hoso-5"><td class="check"><input type="checkbox"></td><td class="n">5</td><td class="tag"><span class="badge must">必做</span></td><td>裁切框定好后，小蓝三角要先拖给左边的 HO，按右边这张的框先把 HO 裁好；再点绿色对勾，才裁当前设置的这张（对齐后的 SO）。把两张放到一起、调成一样大，长按上方蓝框可以检查是否完全对齐。把这张改名为 SO。对齐和裁切到此结束。</td><td class="why">两张必须裁成同一公共区域</td><td class="t"><a href="https://www.bilibili.com/video/BV1FQyZzfEoj/?t=207" target="_blank" rel="noopener">03:27</a></td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="block" id="v3-linear">
+  <h2>二、线性处理：背景、校色、反卷积、降噪、去星</h2>
+  <p class="caption">HO 和 SO 分开做完这些，再进入色盘合成。工作流图标可直接拖用。</p>
+  <table class="steps">
+    <thead><tr><th></th><th>步骤</th><th></th><th>做什么</th><th>为何</th><th>时间</th></tr></thead>
+    <tbody>
+      <tr data-key="hoso-6"><td class="check"><input type="checkbox"></td><td class="n">6</td><td class="tag"><span class="badge must">必做</span></td><td>两张都做一次自动 ABE 背景提取。本集两张都在光害不太重的地方拍的，主讲直接用自动 ABE。工作流在「老地方」网盘，按他说可以直接拖图标，不必再改设置。做完可看背景模型：本例 HO 右下有点暗、左上较亮，SO 大体一致。然后给两张恢复预拉伸。</td><td class="why">先去掉梯度再调色</td><td class="t"><a href="https://www.bilibili.com/video/BV1FQyZzfEoj/?t=238" target="_blank" rel="noopener">03:58</a></td></tr>
+      <tr data-key="hoso-7"><td class="check"><input type="checkbox"></td><td class="n">7</td><td class="tag"><span class="badge opt">可选</span></td><td>可以用 SPCC 校色。主讲工作流里提供了最新版本的追口 HO、SO 滤镜参数，可直接用。若解析不太成功，就改用下面本集演示的 BN + CC。</td><td class="why">有官方滤镜参数时可以走 SPCC</td><td class="t"><a href="https://www.bilibili.com/video/BV1FQyZzfEoj/?t=269" target="_blank" rel="noopener">04:29</a></td></tr>
+      <tr data-key="hoso-8"><td class="check"><input type="checkbox"></td><td class="n">8</td><td class="tag"><span class="badge must">必做</span></td><td>本集演示 BN + CC：先做 BackgroundNeutralization，再做 ColorCalibration。先点上方预览框，选一块偏黑、在图里显得中性发灰发黑、而且不是暗星云的区域作为背景。HO、SO 都做一遍基础校色。做完勾上 STF 的 RGB 锁链，再给一次预拉伸。若图像偏色不严重，主讲认为校色也可以不做，窄带调色比较自由。</td><td class="why">给后面的色盘一个更中性的起点</td><td class="t"><a href="https://www.bilibili.com/video/BV1FQyZzfEoj/?t=290" target="_blank" rel="noopener">04:50</a></td></tr>
+      <tr data-key="hoso-9"><td class="check"><input type="checkbox"></td><td class="n">9</td><td class="tag"><span class="badge must">必做</span></td><td>对星点和星云做反卷积。使用工作流里已设置好的 BXT（BlurXTerminator），先给 HO 应用，再给 SO 应用。</td><td class="why">先把细节收回来</td><td class="t"><a href="https://www.bilibili.com/video/BV1FQyZzfEoj/?t=334" target="_blank" rel="noopener">05:34</a></td></tr>
+      <tr data-key="hoso-10"><td class="check"><input type="checkbox"></td><td class="n">10</td><td class="tag"><span class="badge must">必做</span></td><td>降噪用 NXT（NoiseXTerminator）。主讲直接拖自己的默认设置，分别应用到 HO 和 SO。补充：他通常先降噪再去星，本集也按这个顺序；但最近觉得对追口可能先去星再降噪更好，当时还没有下最终结论。</td><td class="why">去星前先压噪声（本集顺序）</td><td class="t"><a href="https://www.bilibili.com/video/BV1FQyZzfEoj/?t=349" target="_blank" rel="noopener">05:49</a></td></tr>
+      <tr data-key="hoso-11"><td class="check"><input type="checkbox"></td><td class="n">11</td><td class="tag"><span class="badge must">必做</span></td><td>用 SXT（StarXTerminator）提取星点。HO 的星点后面要转成 RGB 星点，所以要保存，提取后缩小放到左下角备用。SO 的星点不需要：取消勾选后，把小蓝三角拖到 SO 上，只去掉星点即可。此时可以明显看到两张信噪比的差别；主讲建议低光害区 SO 拍到 HO 的两倍时间，高光害区约四倍。</td><td class="why">星云单独调色，星点只保留 HO</td><td class="t"><a href="https://www.bilibili.com/video/BV1FQyZzfEoj/?t=371" target="_blank" rel="noopener">06:11</a></td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="block" id="v3-palette">
+  <h2>三、色盘合成：SHO 与 Foraxx 混合</h2>
+  <p class="caption">本集的关键阶段。在还没拉伸的线性数据上生成色盘，再用 Foraxx 纠正发紫、发绿。</p>
+  <table class="steps">
+    <thead><tr><th></th><th>步骤</th><th></th><th>做什么</th><th>为何</th><th>时间</th></tr></thead>
+    <tbody>
+      <tr data-key="hoso-12"><td class="check"><input type="checkbox"></td><td class="n">12</td><td class="tag"><span class="badge must">必做</span></td><td>打开 Script，找到 <span class="suspect">Perfect Palette Picker</span>（字幕「perfect pietaker」；所在分组字幕作「CTIAO」，疑似 SetiAstro）。它和 Siril 里类似工具的区别是：在 PixInsight 里可以在线性阶段做。因为图像还没有拉伸，勾选 linear input data；若你已经自己拉伸过，就取消勾选。点「生成色盘」，等它做完像素运算。缩小窗口可预览 HOO、OHS、SHO、Foraxx 等各种色盘，按喜好选。本期介绍较通用的 SHO 哈勃色盘。</td><td class="why">不用手输公式或先拉曲线，直接出多种色盘</td><td class="t"><a href="https://www.bilibili.com/video/BV1FQyZzfEoj/?t=416" target="_blank" rel="noopener">06:56</a></td></tr>
+      <tr data-key="hoso-13"><td class="check"><input type="checkbox"></td><td class="n">13</td><td class="tag"><span class="badge must">必做</span></td><td>先生成一个 SHO 色盘，再生成一个 Foraxx 色盘（字幕「FOREX / four rex / four x」）。后面用 Foraxx 和 SHO 混合，把发紫、发绿的地方一步纠正过来，省得再做蒙版调曲线。</td><td class="why">Foraxx 用来修正 SHO 里难看的偏色</td><td class="t"><a href="https://www.bilibili.com/video/BV1FQyZzfEoj/?t=463" target="_blank" rel="noopener">07:43</a></td></tr>
+      <tr data-key="hoso-14"><td class="check"><input type="checkbox"></td><td class="n">14</td><td class="tag"><span class="badge must">必做</span></td><td>打开 Script → Cosmic Photons → Image Blend。Base image（基础图像）选 SHO，Blend image（混合图像）选 Foraxx。Blend mode 可选 Overlay、Soft Light 或 Hard Light，看实时预览，按自己的图选；本集示范 Overlay（片头样张用的是 Soft Light，Overlay 会更偏红一些）。点绿色对勾，耐心等滑块从灰色恢复成白色后再关掉窗口。结果应比原来的 SHO 不那么紫，黄绿处也会更红。</td><td class="why">用混合快速修正 SHO 色盘</td><td class="t"><a href="https://www.bilibili.com/video/BV1FQyZzfEoj/?t=486" target="_blank" rel="noopener">08:06</a></td></tr>
+      <tr data-key="hoso-15"><td class="check"><input type="checkbox"></td><td class="n">15</td><td class="tag"><span class="badge must">必做</span></td><td>前面用过的图归到左上角。把这张混合结果改名为 SHO。左下角的 HO 星点留下来。接下来主要只用这两张。</td><td class="why">桌面只留后面还要用的图</td><td class="t"><a href="https://www.bilibili.com/video/BV1FQyZzfEoj/?t=560" target="_blank" rel="noopener">09:20</a></td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="block" id="v3-color">
+  <h2>四、观察层、压背景、分色调整</h2>
+  <p class="caption">先看清颜色分布，再分区域调。数值按画面喜好改，不必抄死本例。</p>
+  <table class="steps">
+    <thead><tr><th></th><th>步骤</th><th></th><th>做什么</th><th>为何</th><th>时间</th></tr></thead>
+    <tbody>
+      <tr data-key="hoso-16"><td class="check"><input type="checkbox"></td><td class="n">16</td><td class="tag"><span class="badge must">必做</span></td><td>先复制一张 SHO。打开曲线，拉一个很猛的饱和度并应用，当作观察层，看图里有哪些颜色。不一定真用这张图，只是全局加了饱和度，颜色比例还在。本例中间是蓝，边缘有一圈红，红到蓝的过渡里能看到红橙黄绿青蓝，紫不那么明显。</td><td class="why">先看清各区域颜色再动手</td><td class="t"><a href="https://www.bilibili.com/video/BV1FQyZzfEoj/?t=575" target="_blank" rel="noopener">09:35</a></td></tr>
+      <tr data-key="hoso-17"><td class="check"><input type="checkbox"></td><td class="n">17</td><td class="tag"><span class="badge must">必做</span></td><td>打开 Script → Toolbox（字幕「two box」）→ Selective Color Correction。也可以像以前教程那样做蒙版再用曲线，本集为了省事用这个脚本。可按 Red / Green / Blue / Cyan / Magenta / Yellow 选择颜色。点 Show mask 可显示该颜色的范围，取消后再对比。本例先看蓝色：选区还带进了一部分背景，背景不宜和星云一起调。</td><td class="why">按颜色分区调整，先确认选区对不对</td><td class="t"><a href="https://www.bilibili.com/video/BV1FQyZzfEoj/?t=624" target="_blank" rel="noopener">10:24</a></td></tr>
+      <tr data-key="hoso-18"><td class="check"><input type="checkbox"></td><td class="n">18</td><td class="tag"><span class="badge must">必做</span></td><td>先处理背景紫，避免影响到核心。用 RangeSelection 做星云蒙版，把强度逐渐拉到把背景紫区排除出去（看预览）。再把蒙版反向，应用，得到背景蒙版，改名为 BG（background）。</td><td class="why">把背景和星云分开调</td><td class="t"><a href="https://www.bilibili.com/video/BV1FQyZzfEoj/?t=666" target="_blank" rel="noopener">11:06</a></td></tr>
+      <tr data-key="hoso-19"><td class="check"><input type="checkbox"></td><td class="n">19</td><td class="tag"><span class="badge must">必做</span></td><td>套上 BG 蒙版，降低背景颜色，让它不那么紫。用鼠标左键点在图上查看 RGB：本例 B 偏高，把 B 略降到比较均衡，也可以给背景一点点红。点蓝色方块应用。<span class="suspect">这一步用的具体工具名字幕没念清，很像套蒙版后的曲线，请回看画面。</span>背景底色调好后，先给整图一点点饱和度（刚才观察层还没开着对照）。</td><td class="why">先把背景偏色压住</td><td class="t"><a href="https://www.bilibili.com/video/BV1FQyZzfEoj/?t=697" target="_blank" rel="noopener">11:37</a></td></tr>
+      <tr data-key="hoso-20"><td class="check"><input type="checkbox"></td><td class="n">20</td><td class="tag"><span class="badge must">必做</span></td><td>再打开 Selective Color Correction，选蓝色（也可先看青色）。此时右下角背景不应再被选中，才是真正要调的蓝区。本例蓝色发青：降低 Cyan（青色），提高 Blue，再略提 Magenta（品红/紫）让它偏紫，Luminance（亮度）略提一点。Saturation 是饱和度，Contrast 是对比度，可按喜好调。调完一个颜色务必点下面的 Apply，看到绿色一行字之后，再换下一个颜色。脚本可以关掉再打开，多次应用；同一颜色点完 Apply 也可以再选回来继续调。觉得拉过头了，用 Reset 重置滑块。</td><td class="why">把发青的蓝区调得更蓝、略偏紫</td><td class="t"><a href="https://www.bilibili.com/video/BV1FQyZzfEoj/?t=738" target="_blank" rel="noopener">12:18</a></td></tr>
+      <tr data-key="hoso-21"><td class="check"><input type="checkbox"></td><td class="n">21</td><td class="tag"><span class="badge must">必做</span></td><td>接着调红色。脚本会选出外壳一带的红区。本例希望它更红：把红拉高，再给一点饱和度；中间若觉得加黄不好看，就不必加。点 Apply。</td><td class="why">加强外圈红色</td><td class="t"><a href="https://www.bilibili.com/video/BV1FQyZzfEoj/?t=787" target="_blank" rel="noopener">13:07</a></td></tr>
+      <tr data-key="hoso-22"><td class="check"><input type="checkbox"></td><td class="n">22</td><td class="tag"><span class="badge must">必做</span></td><td>再调绿色。有人做 SHO 喜欢把绿去干净，主讲不太喜欢，即使去也只去二三成，更倾向把绿色自己调一调：可让绿偏黄、略降绿、略加红，再加一点饱和度和亮度。本例一度调成柠檬黄，觉得绿减多了。点 Apply。注意：本集混合用的是 Overlay，和片头样张的 Soft Light 会不一样，方法相同，结果不必追成一模一样。</td><td class="why">保留并调整过渡区的绿，不要去太狠</td><td class="t"><a href="https://www.bilibili.com/video/BV1FQyZzfEoj/?t=841" target="_blank" rel="noopener">14:01</a></td></tr>
+      <tr data-key="hoso-23"><td class="check"><input type="checkbox"></td><td class="n">23</td><td class="tag"><span class="badge must">必做</span></td><td>青色多与蓝色重叠，可再加强一点蓝、略加紫，饱和度提高一点，亮度少提一点（提多了会过）。点 Apply。紫色在本例里影响不大，可略拉一点，后面还会再全局加饱和度。黄色多在红与绿的交界，红、黄等滑块都可以试，按观感调整后点 Apply。红橙黄绿青蓝紫都过完一轮后关掉脚本，和一开始的观察层对比。基础色盘到这里就有了，后面怎么发挥都可以自己定。</td><td class="why">把过渡色也过一遍</td><td class="t"><a href="https://www.bilibili.com/video/BV1FQyZzfEoj/?t=889" target="_blank" rel="noopener">14:49</a></td></tr>
+      <tr data-key="hoso-24"><td class="check"><input type="checkbox"></td><td class="n">24</td><td class="tag"><span class="badge opt">可选</span></td><td>另一条更简单的调法：在观察层或复制图上直接拉饱和度和红色曲线；若有点发青就减一点绿，也可以略加对比度。主讲觉得这样也很好看。还可以把主图反向（Ctrl+I），套上 BG 蒙版，用曲线把背景紫去掉，然后一定要取消蒙版，再 Ctrl+I 反向回来。不同调法结果会不一样，可以多试。</td><td class="why">不一定走完整分色，也可以只调曲线</td><td class="t"><a href="https://www.bilibili.com/video/BV1FQyZzfEoj/?t=978" target="_blank" rel="noopener">16:18</a></td></tr>
+      <tr data-key="hoso-25"><td class="check"><input type="checkbox"></td><td class="n">25</td><td class="tag"><span class="badge opt">可选</span></td><td>还可以把两种调法再混合：再用 Image Blend，Base 选刚才复制出来的观察层（字幕 SHO clone），Blend 选 SHO。这时不要选 Overlay，会太夸张；改选 Soft Light，并把其中一张的 opacity（不透明度）减弱。等滑块变白后关掉，会得到介于两张之间的颜色。</td><td class="why">把两种色盘折中</td><td class="t"><a href="https://www.bilibili.com/video/BV1FQyZzfEoj/?t=1062" target="_blank" rel="noopener">17:42</a></td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="block" id="v3-stars">
+  <h2>五、星点转 RGB、去绿、合成成片</h2>
+  <p class="caption">色盘定好后再处理星点，最后把星云和星点合回去。锐化和去色块本集没有做。</p>
+  <table class="steps">
+    <thead><tr><th></th><th>步骤</th><th></th><th>做什么</th><th>为何</th><th>时间</th></tr></thead>
+    <tbody>
+      <tr data-key="hoso-26"><td class="check"><input type="checkbox"></td><td class="n">26</td><td class="tag"><span class="badge must">必做</span></td><td>把星点转成 RGB 星点。打开 <span class="suspect">NB to RGB Star Combination</span>（字幕「CITAL 里面的」；脚本名清楚，菜单分组请对照画面，疑似 SetiAstro）。选择 HO stars。勾选绿色通道的混合选项，0.3、0.4、0.5 都可以，中性就选 0.4。下面的星点拉伸一定要点。星点饱和度增强可选 1.3 或 1.4。直接应用，把一开始提取的双窄带 HO 星点转成彩色 RGB 星点。</td><td class="why">窄带星点偏色，要先转成更自然的星色</td><td class="t"><a href="https://www.bilibili.com/video/BV1FQyZzfEoj/?t=1108" target="_blank" rel="noopener">18:28</a></td></tr>
+      <tr data-key="hoso-27"><td class="check"><input type="checkbox"></td><td class="n">27</td><td class="tag"><span class="badge must">必做</span></td><td>若放大后还觉得饱和度不够，打开曲线并打开预览，再拉高星点饱和度。本例拉了两次，让星点颜色更丰富。然后把这张改名为 stars。星云图改名为 starless。星云也可以再略加一点对比度，完全按观感来。</td><td class="why">让星点更彩色，星云稍有层次</td><td class="t"><a href="https://www.bilibili.com/video/BV1FQyZzfEoj/?t=1143" target="_blank" rel="noopener">19:03</a></td></tr>
+      <tr data-key="hoso-28"><td class="check"><input type="checkbox"></td><td class="n">28</td><td class="tag"><span class="badge opt">可选</span></td><td>若觉得绿色太多，用去绿工具 <span class="suspect">SCNR</span>（字幕「SN2」）。不要去太多：本例先试 0.4，觉得去多了，撤销后改成 0.3，主讲认为这个比例刚好。</td><td class="why">轻度去绿，避免整图偏绿</td><td class="t"><a href="https://www.bilibili.com/video/BV1FQyZzfEoj/?t=1181" target="_blank" rel="noopener">19:41</a></td></tr>
+      <tr data-key="hoso-29"><td class="check"><input type="checkbox"></td><td class="n">29</td><td class="tag"><span class="badge must">必做</span></td><td>把星点和星云合成。打开 Script → Toolbox → Combine Images。第一个图像选 starless，第二个选 stars，模式用默认的 Screen。这里还可以调图一、图二的饱和度和亮度。若觉得星点太多，虽能把图二（星点）亮度调低，但星点会显得很软，主讲一般不推荐在这里改星点亮度；增强星点饱和度则可以。本集不再多调，直接用默认参数应用。也可以改用他画面右下角的三个「贴心脚本」，拖上去就能把星点贴回来；不熟练的话仍用 Combine Images。</td><td class="why">把去星后的星云和彩色星点合回一张</td><td class="t"><a href="https://www.bilibili.com/video/BV1FQyZzfEoj/?t=1200" target="_blank" rel="noopener">20:00</a></td></tr>
+      <tr data-key="hoso-30"><td class="check"><input type="checkbox"></td><td class="n">30</td><td class="tag"><span class="badge opt">可选</span></td><td>到这里就得到 SHO 成片。主讲说明本集还缺一些步骤，例如没有做锐化，也没有处理里面的色块，那些在他其他教程里讲过，需要的话另外参考。本期重点是 SHO 色盘怎么从 HO 和 SO 合成出来。</td><td class="why">本集范围止于色盘和合星</td><td class="t"><a href="https://www.bilibili.com/video/BV1FQyZzfEoj/?t=1262" target="_blank" rel="noopener">21:02</a></td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="block" id="v3-flags">
   <h2>字幕里仍属不定的地方</h2>
   <p class="caption">这些没有按猜测写成定论。做到相应步时请回看视频画面。</p>
+  <table>
+    <thead><tr><th>位置</th><th>字幕原词</th><th>本页怎么处理</th></tr></thead>
+    <tbody>
+      <tr><td>01:23、01:31</td><td>CA 旋转；用 ca 做多页构图</td><td>按两张图的朝向和场旋差来写。「CA」是设备名还是口误，未定</td></tr>
+      <tr><td>01:51</td><td>取消 general zl data</td><td>按 StarAlignment 里的 Generate drizzle data 记录</td></tr>
+      <tr><td>06:58</td><td>Script 里的 CTIAO / perfect pietaker</td><td>工具按 Perfect Palette Picker 记录；菜单分组疑似 SetiAstro，请对照画面</td></tr>
+      <tr><td>11:37</td><td>给背景蒙版「做颜色的降低」，点蓝色方块；并改 B、R</td><td>很像套上 BG 蒙版后用曲线改 RGB，工具名未念，请看画面</td></tr>
+      <tr><td>16:26</td><td>「它就是有点轻」「发轻一点」</td><td>按发青理解，因为随后减绿；若画面不是这个意思请以画面为准</td></tr>
+      <tr><td>18:31</td><td>CITAL 里面的 NB to RGB Star Combination</td><td>脚本名按此记录；「CITAL」疑似 SetiAstro 或 Script 菜单，路径请对照</td></tr>
+      <tr><td>18:41</td><td>绿色通道的混合选项；0.3 / 0.4 / 0.5</td><td>三个数字已写，滑块的准确名称请看画面</td></tr>
+      <tr><td>19:47</td><td>SN2，去绿的一个工具；0.4 改 0.3</td><td>按 SCNR 记录，工具名仍标疑似</td></tr>
+      <tr><td>20:09</td><td>右下角三个贴心脚本，可把星点贴回</td><td>网盘/工作流里的贴星脚本，具体名字未念；不会用时改用 Combine Images</td></tr>
+    </tbody>
+  </table>
+</section>
+</div>
+
+<section class="block" id="flags">
+  <h2>字幕里仍属不定的地方</h2>
+  <p class="caption">这些没有按猜测写成定论。做到相应步时请回看视频画面。下面是视频 1 和视频 2 的条目；视频 3 的不定处在该分页底部。</p>
   <table>
     <thead><tr><th>位置</th><th>字幕原词</th><th>本页怎么处理</th></tr></thead>
     <tbody>
@@ -635,14 +813,33 @@
   </table>
 </section>
 
-<footer class="note">单文件静态页，不依赖网络即可查看步骤；点击时间码才会打开 B 站。两套路不要混用。</footer>
+<footer class="note">单文件静态页，不依赖网络即可查看步骤；点击时间码才会打开 B 站。三套路线不要混用。勾选保存在本机 localStorage 键 sho-flow-checks-v1；若你曾在单独的视频 3 页面勾选过，第一次打开本页时会把那些进度迁过来。</footer>
 </div>
 <button type="button" class="to-top" id="to-top">回顶部</button>
 <script>
 (function () {
   const KEY = "sho-flow-checks-v1";
+  const LEGACY_HOSO_KEY = "pi-linea-hoso-sho-BV1FQyZzfEoj-checks-v1";
+  const HOSO_MIGRATED = "sho-flow-hoso-migrated-v1";
   const store = () => JSON.parse(localStorage.getItem(KEY) || "{}");
   const save = (obj) => localStorage.setItem(KEY, JSON.stringify(obj));
+
+  function migrateHosoChecks() {
+    if (localStorage.getItem(HOSO_MIGRATED)) return;
+    const data = store();
+    const hasHoso = Object.keys(data).some((k) => k.indexOf("hoso-") === 0);
+    if (!hasHoso) {
+      let old = null;
+      try { old = JSON.parse(localStorage.getItem(LEGACY_HOSO_KEY) || "null"); } catch (e) { old = null; }
+      if (old && typeof old === "object") {
+        Object.keys(old).forEach((k) => {
+          if (k.indexOf("hoso-") === 0 && old[k]) data[k] = true;
+        });
+        save(data);
+      }
+    }
+    localStorage.setItem(HOSO_MIGRATED, "1");
+  }
 
   function applyChecks() {
     const data = store();
@@ -719,8 +916,10 @@
 
   const hash = (location.hash || "").replace("#", "");
   if (hash === "v2") showPane("v2");
+  else if (hash === "v3" || hash.indexOf("v3-") === 0) showPane("v3");
   else if (hash === "v1-p2") { showPane("v1"); showSub("p2"); }
   else { showPane("v1"); showSub("p1"); }
+  migrateHosoChecks();
   applyChecks();
 })();
 </script>
